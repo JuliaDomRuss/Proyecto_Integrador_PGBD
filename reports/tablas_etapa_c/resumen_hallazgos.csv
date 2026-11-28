@@ -1,10 +1,11 @@
 Hallazgo,Factor,Variable en México,r (completa),IC95 %,r (sin COVID),r²,Veredicto
-H1,VIX,Tipo de cambio USD/MXN,0.448,"[+0.23, +0.62]",0.359,0.201,robusta (se mantiene sin COVID)
-H1,VIX,IGAE total,-0.353,"[-0.46, +0.05]",-0.029,0.125,no distinguible de cero
-H1,VIX,Servicios (terciarias),-0.373,"[-0.50, +0.03]",-0.025,0.139,no distinguible de cero
-H1,VIX,Industria (secundarias),-0.301,"[-0.41, +0.08]",-0.006,0.091,no distinguible de cero
-H2,S&P 500 promedio,IGAE total,0.251,"[-0.29, +0.51]",-0.256,0.063,no distinguible de cero
-H2,S&P 500 cierre,IGAE total,0.138,"[-0.34, +0.41]",-0.296,0.019,no distinguible de cero
-H3,Tipo de cambio (mismo mes),Inflación (INPC),-0.457,"[-0.67, -0.26]",-0.421,0.209,robusta (se mantiene sin COVID)
-Fiscal,VIX,Ingresos reales del Gobierno,-0.023,"[-0.12, +0.08]",0.01,0.001,no distinguible de cero
-Fiscal,Tipo de cambio,Gastos reales del Gobierno,-0.004,"[-0.12, +0.13]",0.0,0.0,no distinguible de cero
+H1,VIX,Tipo de cambio USD/MXN,0.44,"[+0.27, +0.59]",0.386,0.194,robusta (significativa y estable con y sin COVID)
+H1,VIX,IGAE total,-0.328,"[-0.43, -0.08]",-0.185,0.108,impulsada por COVID (sin COVID el IC cruza el 0)
+H1,VIX,Servicios (terciarias),-0.327,"[-0.45, -0.07]",-0.156,0.107,impulsada por COVID (sin COVID el IC cruza el 0)
+H1,VIX,Industria (secundarias),-0.311,"[-0.40, -0.09]",-0.201,0.097,impulsada por COVID (sin COVID el IC cruza el 0)
+H2,S&P 500 promedio,IGAE total,0.362,"[+0.00, +0.59]",0.371,0.131,impulsada por COVID (sin COVID el IC cruza el 0)
+H2,S&P 500 cierre,IGAE total,0.321,"[-0.03, +0.56]",0.359,0.103,no distinguible de cero en ningún escenario
+H3,Tipo de cambio (mismo mes),Inflación (INPC),-0.181,"[-0.49, +0.16]",-0.125,0.033,no distinguible de cero en ningún escenario
+H4,Tipo de cambio (mismo mes),IGAE total,-0.421,"[-0.61, -0.17]",-0.383,0.177,impulsada por COVID (sin COVID el IC cruza el 0)
+Fiscal,VIX,Ingresos reales del Gobierno,0.006,"[-0.12, +0.12]",0.032,0.0,no distinguible de cero en ningún escenario
+Fiscal,Tipo de cambio,Gastos reales del Gobierno,-0.059,"[-0.16, +0.04]",-0.06,0.003,no distinguible de cero en ningún escenario
