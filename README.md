@@ -2,19 +2,19 @@
 
 ## ¿De qué trata este proyecto?
 
-Cuando los mercados financieros de Estados Unidos se agitan, sus efectos no se quedan allá. México los siente en cosas cotidianas: el dólar se encarece o abarata, los precios suben o bajan, el gobierno recauda y gasta distinto y la actividad económica se acelera o se frena.
+Cuando ocurre una crisis o un evento importante en el mundo, como una crisis financiera global o una pandemia, sus efectos no se quedan en el país donde empezó. México los siente en cosas cotidianas: el dólar se encarece o abarata, los precios suben, el gobierno recauda y gasta distinto, y la actividad económica se acelera o se frena.
 
-Este proyecto mide, con datos públicos, qué tanto se asocian las condiciones financieras globales (el índice bursátil S&P 500 y el índice de volatilidad VIX) con el **tipo de cambio, la inflación, las finanzas públicas y la actividad económica de México**. Para ello se reúnen y limpian las fuentes, se integran mes a mes con **Apache Spark (PySpark)** y se consume el resultado con consultas en Spark SQL y análisis estadístico.
+Este proyecto busca medir y mostrar con datos cómo se transmiten esos golpes externos a la economía mexicana. Para eso reunimos información pública (finanzas públicas, inflación, actividad económica, tipo de cambio y bolsa de Estados Unidos) junto con una lista de eventos históricos, la limpiamos, la integramos mes a mes y la analizamos con herramientas diseñadas para trabajar con grandes volúmenes de datos. El periodo de análisis incluye episodios como las crisis de 2008 y 2020.
 
-**Alcance temporal.** El análisis cubre de **enero de 2011 a julio de 2026** (187 meses), que es el periodo en que coinciden todas las fuentes (las finanzas públicas de la SHCP empiezan en 2011). El episodio global más relevante dentro de ese periodo es la pandemia de COVID-19 (2020-2021). Las crisis anteriores a 2011 quedan fuera por cobertura de datos.
+**Alcance temporal.** El análisis cubre de **enero de 2003 a julio de 2026**, que es el periodo en que coinciden todas las fuentes (las finanzas públicas de la SHCP empiezan en 2003). El episodio global más relevante dentro de ese periodo es la pandemia de COVID-19 (2020-2021). 
 
-¿Por qué importa? Entender cuánto y cuándo reacciona la economía ante la incertidumbre internacional ayuda a identificar qué tan expuesta está México y a leer con mejor criterio los momentos de volatilidad.
+¿Por qué importa? EEntender cuánto y cuándo reacciona la economía ante eventos globales ayuda a identificar qué tan vulnerable es México frente a la incertidumbre internacional y a leer con mejor criterio los momentos de volatilidad.
 
 Utilizando **Apache Spark (PySpark)** como motor de procesamiento distribuido, se integran series de tiempo históricas de finanzas públicas, precios y actividad económica nacional con indicadores financieros internacionales clave.
 
 ## Pregunta de investigación
 
-¿Cómo se asocian las condiciones financieras globales (S&P 500 y VIX) con el tipo de cambio, la inflación, las finanzas públicas y la actividad económica de México entre 2011 y 2026?
+¿Cómo impactan los principales eventos históricos y crisis globales en la economía mexicana, medido a través de las variaciones del tipo de cambio frente al dólar y el comportamiento del índice S&P 500?
 
 ## Objetivo general
 
@@ -67,7 +67,7 @@ Los datos originales **no se almacenan en este repositorio**. Para reproducir el
 
 | Fuente | Acceso | Periodicidad | Cobertura | Archivo en `data/raw/` |
 | --- | --- | --- | --- | --- |
-| SHCP + INPC + IGAE | A través del INEGI. (https://www.inegi.org.mx/temas/inpc/), (https://www.inegi.org.mx/temas/igae/) Datos abiertos de la SHCP (https://www.datos.gob.mx/organization/secretaria_hacienda) y series (`XBB`, `XBC`)| Mensual | 2011-01 a 2026-07 (187 meses) | `finanzas_igae_mensual_final.parquet` |
+| SHCP + INPC + IGAE | A través del INEGI. (https://www.inegi.org.mx/temas/inpc/), (https://www.inegi.org.mx/temas/igae/) Datos abiertos de la SHCP (https://www.datos.gob.mx/organization/secretaria_hacienda) y series (`XBB`, `XBC`)| Mensual | 2003-01 a 2026-07 (283 meses) | `finanzas_igae_mensual_final.parquet` |
 | Tipo de cambio FIX (Banxico, SF43718) | Notebook [01_descarga_tipo_cambio.ipynb](notebooks/01_descarga_tipo_cambio.ipynb), que usa la API REST del SIE (https://www.banxico.org.mx/SieAPIRest/service/v1/). Requiere token gratuito | Diaria (se agrega a mensual en el pipeline) | 12-nov-1991 a la fecha de ejecución | `tipo_cambio_fix.csv` |
 | S&P 500 y VIX | Notebook [02_descarga_sp&500_mensual.ipynb](notebooks/02_descarga_sp%26500_mensual.ipynb), con `yfinance` (`pip install yfinance`), sin token | Mensual | Desde 1990-01-01 | `s&p500_mensual.csv` |
 
@@ -105,7 +105,7 @@ El pipeline tiene siete etapas, de las fuentes al análisis:
 
 Los rendimientos (variaciones a 12 meses) **no se calculan en el ETL**, sino en la capa de consumo (notebook 07), para no procesar dos veces información ya preparada.
 
-**¿Por qué *inner join*?** Las tres fuentes se cruzan por mes con una relación 1:1. El inner join con `broadcast` conserva exactamente los 187 meses en que coinciden todas las series (2011-2026) y garantiza que el dataset final no tenga nulos. Como consecuencia, el análisis queda acotado a ese periodo.
+**¿Por qué *inner join*?** Las tres fuentes se cruzan por mes con una relación 1:1. El inner join con `broadcast` conserva exactamente los 283 meses en que coinciden todas las series (2003-2026) y garantiza que el dataset final no tenga nulos. Como consecuencia, el análisis queda acotado a ese periodo.
 
 ---
 
@@ -121,7 +121,7 @@ Los rendimientos (variaciones a 12 meses) **no se calculan en el ETL**, sino en 
 | Código reutilizable en `src/` | Terminado | [`extract.py`](src/ingestion/extract.py), [`validate.py`](src/quality/validate.py), [`integrate_enrich.py`](src/transformations/integrate_enrich.py) y orquestador [`pipeline.py`](pipeline.py) |
 | Ingesta, validación y limpieza | Terminado | Esquemas explícitos (`StructType`), limpieza de `"N/E"`, mensualización con `F.max_by()` y contratos de calidad de entrada, intermedia y salida |
 | Transformación e integración final | Terminado | Clave temporal `PERIODO`, cruce `1:1` con *Inner Join* y `F.broadcast()`; evidencia en [`reports/ultima_ejecucion.json`](reports/ultima_ejecucion.json) |
-| Almacenamiento en Parquet | Terminado | `187` registros y `12` columnas (`0` nulos) en `data/processed/proyecto_integrado_mensual.parquet`, verificados en disco |
+| Almacenamiento en Parquet | Terminado | `283` registros y `12` columnas (`0` nulos) en `data/processed/proyecto_integrado_mensual.parquet`, verificados en disco |
 | Verificación del pipeline (Actividad 12, Etapa A) | Terminado | [Notebook 03](notebooks/03_etapa_a_demostracion_pipeline.ipynb) |
 | Exploración del tipo de cambio y del S&P 500 | Terminado | [Notebook 04](notebooks/04_analisis_tipo_cambio.ipynb) y [Notebook 05](notebooks/05_analisis_sp500.ipynb) |
 | Capa de consumo analítico (Etapa B) | Terminado | [Notebook 06](notebooks/06_etapa_b_capa_consumo.ipynb): tres consultas en Spark SQL |
@@ -182,7 +182,7 @@ El flujo de procesamiento transforma y consolida las fuentes económicas naciona
 
 | Fuente | Archivo local | Origen | Frecuencia original | Registros de entrada |
 | :--- | :--- | :--- | :--- | :---: |
-| **SHCP + INPC + IGAE** | `finanzas_igae_mensual_final.parquet` | Producto integrado del Laboratorio 8 | Mensual | **187** |
+| **SHCP + INPC + IGAE** | `finanzas_igae_mensual_final.parquet` | Producto integrado del Laboratorio 8 | Mensual | **283** |
 | **Tipo de cambio USD/MXN** | `tipo_cambio_fix.csv` | [Banxico](https://www.banxico.org.mx/SieAPIRest/service/v1/) (serie `SF43718`, desde `1991-11-12`) | Diaria | **8,791** |
 | **S&P 500 y VIX** | `s&p500_mensual.csv` | [Yahoo Finance](https://finance.yahoo.com/quote/%5EGSPC/) (desde `1990-01-01`) | Mensual | **442** |
 
@@ -207,13 +207,13 @@ El flujo de procesamiento transforma y consolida las fuentes económicas naciona
 - **Validación intermedia** (`validate_prepared_monthly`): exactamente `1` fila por `PERIODO` en `TC_MENSUAL` y `SP500_MENSUAL` antes de los *joins*.
 - **Validación de salida** (`validate_output`): esquema final de `12` columnas, conservación de cardinalidad (sin multiplicaciones `N:M`), unicidad estricta de `PERIODO` y `0` valores nulos.
 - **Verificación en disco** (`verify_persisted_output`): relectura automática del Parquet guardado para confirmar que su esquema y conteo coinciden con lo procesado.
-- **Evidencia de ejecución** ([`reports/ultima_ejecucion.json`](reports/ultima_ejecucion.json)): última corrida con `"estado": "OK"`, `"error": null` y **187 registros** integrados.
+- **Evidencia de ejecución** ([`reports/ultima_ejecucion.json`](reports/ultima_ejecucion.json)): última corrida con `"estado": "OK"`, `"error": null` y **283 registros** integrados.
 - **Prueba negativa:** el [notebook 03](notebooks/03_etapa_a_demostracion_pipeline.ipynb) simula un duplicado y demuestra que el contrato de calidad detiene el flujo.
 
 ### 5. Conjunto de datos generado (salida)
 
 - **Ubicación:** `data/processed/proyecto_integrado_mensual.parquet`
-- **Granularidad y periodo:** **187 registros**, una fila por mes (`PERIODO` de enero de 2011 a julio de 2026), **12 columnas** y **0 valores nulos**.
+- **Granularidad y periodo:** **283 registros**, una fila por mes (`PERIODO` de enero de 2003 a julio de 2026), **12 columnas** y **0 valores nulos**.
 
 | Columna | Tipo | Descripción |
 | :--- | :--- | :--- |
@@ -241,7 +241,7 @@ El dataset final se consume **sin repetir el ETL**: las consultas leen directame
 Las consultas se implementan en Spark SQL en el [notebook 06](notebooks/06_etapa_b_capa_consumo.ipynb), sobre la tabla temporal `macro_mexico`.
 
 1. **Estrés financiero global:** ¿cómo se comportaron el balance fiscal real (`INGRESOS_REALES - GASTOS_REALES`), la industria (`Actividades secundarias`) y el tipo de cambio en los meses de alta incertidumbre global (`VIX_CIERRE >= 25`)?
-2. **Evolución anual:** ¿cuál fue el promedio anual del tipo de cambio, del S&P 500, del VIX y de la actividad económica, y el balance de ingresos y gastos reales, entre 2011 y 2026? *(2026 es un año parcial: enero a julio.)*
+2. **Evolución anual:** ¿cuál fue el promedio anual del tipo de cambio, del S&P 500, del VIX y de la actividad económica, y el balance de ingresos y gastos reales, entre 2003 y 2026? *(2026 es un año parcial: enero a julio.)*
 3. **Regímenes de volatilidad:** ¿cómo cambian el tipo de cambio, la actividad industrial y de servicios y el balance fiscal según el régimen de VIX (calma `< 15`, media `15 a 25`, estrés `>= 25`)?
 
 ### Qué se prepara una sola vez y qué se calcula al consultar
@@ -249,7 +249,7 @@ Las consultas se implementan en Spark SQL en el [notebook 06](notebooks/06_etapa
 | Criterio | Preparado una sola vez en el pipeline (ETL) | Calculado al consultar |
 | :--- | :--- | :--- |
 | **Transformaciones** | Limpieza (`N/E`), conversión de tipos y estandarización de `PERIODO` | Agrupaciones anuales, filtros (`VIX >= 25`), clasificación por régimen y balance fiscal |
-| **Granularidad** | De 8,791 registros diarios de tipo de cambio a 187 meses con `max_by` | Promedios y sumas por año o por régimen |
+| **Granularidad** | De 8,791 registros diarios de tipo de cambio a 283 meses con `max_by` | Promedios y sumas por año o por régimen |
 | **Integración de fuentes** | Cruce de las tres fuentes con `BroadcastHashJoin` | Consultas sobre una sola tabla lógica, sin nuevos *joins* |
 | **Rendimientos** | No se calculan en el ETL | Variaciones a 12 meses y correlaciones (notebook 07) |
 
@@ -264,7 +264,7 @@ Los notebooks [04](notebooks/04_analisis_tipo_cambio.ipynb) y [05](notebooks/05_
 - **Correlación no es causalidad.** Dos variables pueden moverse juntas por un tercer factor ausente del dataset (tasas de interés, petróleo, política monetaria). Se usa lenguaje de asociación.
 - **Variaciones a 12 meses traslapadas.** Las observaciones consecutivas comparten información, por lo que la muestra efectiva es menor a 175 meses. Se usan intervalos de confianza por *bootstrap* de bloques.
 - **Periodo COVID.** Marzo 2020 a diciembre 2021 genera valores extremos que pueden dominar una correlación; por eso cada resultado se reporta con y sin esa ventana.
-- **Cobertura temporal.** Enero 2011 a julio 2026; el último año es parcial y hay pocos ciclos económicos completos. No se evalúan las crisis anteriores a 2011.
+- **Cobertura temporal.** Enero 2003 a julio 2026; el último año es parcial y hay pocos ciclos económicos completos. 
 - **Magnitud de las relaciones.** La mayoría de las correlaciones son moderadas o bajas; no deben presentarse como "determinantes".
 - **Sin variables de control.** No se aísla el efecto del VIX de otros factores simultáneos; un modelo multivariado queda como trabajo futuro.
 - **Calidad del dato.** Los ingresos y gastos reales dependen del deflactor INPC y pueden contener partidas extraordinarias; sus series son muy volátiles.
@@ -276,7 +276,7 @@ Los notebooks [04](notebooks/04_analisis_tipo_cambio.ipynb) y [05](notebooks/05_
 
 **Dónde se almacenan los datos y cómo se reutilizan.** Los datos originales viven en `data/raw/` y el resultado del pipeline se guarda en un único archivo Parquet local en `data/processed/`. Ese Parquet es la **fuente única** para todo el consumo: el notebook 06 lo expone como tabla temporal de Spark SQL y los notebooks 04, 05 y 07 lo leen directamente, sin volver a ejecutar la limpieza ni los *joins*. Los resultados (figuras y tablas) se guardan en `reports/`. Los datos no se suben a GitHub; el repositorio conserva el código y las evidencias.
 
-**Qué está implementado y qué sería una evolución.** Hoy el proyecto usa almacenamiento local en Parquet y consultas con Spark SQL en modo local. No se implementó un Data Lake, un Data Warehouse ni un Lakehouse porque el dataset es pequeño (187 filas) y no se justifica la complejidad adicional. Posibles evoluciones, si el volumen o el número de usuarios crecieran:
+**Qué está implementado y qué sería una evolución.** Hoy el proyecto usa almacenamiento local en Parquet y consultas con Spark SQL en modo local. No se implementó un Data Lake, un Data Warehouse ni un Lakehouse porque el dataset es pequeño (283 filas) y no se justifica la complejidad adicional. Posibles evoluciones, si el volumen o el número de usuarios crecieran:
 
 - **Data Lake:** almacenar `raw` y `processed` en almacenamiento de objetos en la nube, con zonas separadas.
 - **Data Warehouse:** modelar tablas dimensionales para consultas analíticas con muchos usuarios simultáneos.
