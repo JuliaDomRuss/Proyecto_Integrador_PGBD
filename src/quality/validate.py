@@ -28,6 +28,8 @@ REQUIRED_SP500_COLS = {
     "vix_cierre",
 }
 
+REQUIRED_EVENTOS_COLS = {"fecha", "descripcion", "tipo", "localizacion", "fuente"}
+
 
 def _check_columns(df, required_cols, source_name):
     missing = required_cols - set(df.columns)
@@ -140,3 +142,23 @@ def validate_output(df_result, expected_base_rows):
         raise ValueError(f"[OUTPUT] Se detectaron nulos en columnas integradas: {bad_nulls}")
 
     return output_rows
+
+
+def validate_eventos_input(df):
+    print("[VALIDATE] Revisando entrada de eventos históricos")
+    _check_columns(df, REQUIRED_EVENTOS_COLS, "EVENTOS")
+
+    total_rows = df.count()
+    if total_rows == 0:
+        raise ValueError("[EVENTOS] El archivo está vacío.")
+
+    fechas_invalidas = df.filter(F.to_date(F.col("fecha"), "yyyy-MM-dd").isNull()).count()
+    if fechas_invalidas > 0:
+        raise ValueError(f"[EVENTOS] Hay {fechas_invalidas} fechas que no tienen el formato yyyy-MM-dd.")
+
+    for columna in ["descripcion", "tipo", "localizacion"]:
+        vacios = df.filter(F.col(columna).isNull() | (F.trim(F.col(columna)) == "")).count()
+        if vacios > 0:
+            raise ValueError(f"[EVENTOS] Hay {vacios} filas sin '{columna}'.")
+
+    return total_rows

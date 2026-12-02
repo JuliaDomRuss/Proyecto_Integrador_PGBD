@@ -1,0 +1,10 @@
+pyspark>=3.5,<4.1
+pandas
+pyarrow
+numpy
+matplotlib
+seaborn
+requests
+yfinance
+jupyter
+ipykernel
