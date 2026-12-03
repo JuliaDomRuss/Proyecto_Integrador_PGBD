@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de consumo analítico</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11, 11, 11, 0.10); --hover: rgba(11, 11, 11, 0.04);
+  --tc: #257de0; --igae: #f47230; --vix: #6a4ce2; --neg: #ec4647; --muted: #b8b8b8;
+  --emph: #191919; --wash-vix: rgba(106, 76, 226, 0.12); --wash-covid: rgba(102, 102, 102, 0.10);
+  --link: #1b64be; --chip: #efefef;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --ring: rgba(255, 255, 255, 0.10); --hover: rgba(255, 255, 255, 0.05);
+    --tc: #338ced; --igae: #e76624; --vix: #9887ef; --neg: #eb6263; --muted: #5a5a5a;
+    --emph: #efefef; --wash-vix: rgba(152, 135, 239, 0.16); --wash-covid: rgba(239, 239, 239, 0.08);
+    --link: #84b9f3; --chip: #262626;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+  --grid: #303030; --axis: #474747; --ring: rgba(255, 255, 255, 0.10); --hover: rgba(255, 255, 255, 0.05);
+  --tc: #338ced; --igae: #e76624; --vix: #9887ef; --neg: #eb6263; --muted: #5a5a5a;
+  --emph: #efefef; --wash-vix: rgba(152, 135, 239, 0.16); --wash-covid: rgba(239, 239, 239, 0.08);
+  --link: #84b9f3; --chip: #262626;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 15px; line-height: 1.45; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 24px 24px 40px; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+h1 { font-size: 24px; line-height: 1.2; margin: 0 0 6px; font-weight: 650; }
+.sub { color: var(--ink-2); margin: 0; max-width: 780px; }
+h2 { font-size: 16px; margin: 0; font-weight: 650; }
+h3 { font-size: 15px; margin: 18px 0 6px; font-weight: 650; }
+button, select, input { font: inherit; color: inherit; }
+.btn { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.btn:hover { background: var(--hover); }
+.btn:focus-visible, select:focus-visible, input:focus-visible, svg:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 0 18px; }
+.seg { display: inline-flex; border: 1px solid var(--ring); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: transparent; padding: 7px 12px; cursor: pointer; border-right: 1px solid var(--ring); }
+.seg button:last-child { border-right: 0; }
+.seg button { white-space: nowrap; }
+@media (max-width: 480px) { .seg button { padding: 7px 9px; } }
+.seg button:hover { background: var(--hover); }
+.seg button[aria-pressed="true"] { background: var(--chip); font-weight: 650; }
+.filters label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
+.filters select { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 6px 8px; color: var(--ink); }
+.filters .chk { color: var(--ink); cursor: pointer; }
+.kpis { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 18px 20px; min-width: 0; }
+.tile-label { color: var(--ink-2); font-size: 14px; margin: 0 0 6px; }
+.tile-value { font-size: 30px; font-weight: 650; line-height: 1.1; margin: 0; }
+.tile-value.hero { font-size: 52px; }
+.tile-note { color: var(--ink-2); font-size: 13.5px; margin: 6px 0 0; }
+.grid { display: grid; gap: 14px; margin-bottom: 14px; }
+.g-21 { grid-template-columns: 2fr 1fr; }
+.g-11 { grid-template-columns: 1fr 1fr; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 4px; }
+.card-sub { color: var(--ink-2); font-size: 13.5px; margin: 2px 0 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--ink-2); font-size: 13px; margin: 0 0 6px; padding: 0; list-style: none; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+[hidden] { display: none !important; }
+.key-line { width: 16px; height: 2px; border-radius: 1px; display: inline-block; }
+.key-box { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+.key-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.howto { font-size: 13.5px; color: var(--ink-2); margin: 8px 0 0; border-top: 1px solid var(--grid); padding-top: 8px; }
+.howto b { color: var(--ink); font-weight: 600; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tablebox { max-height: 360px; overflow: auto; border: 1px solid var(--grid); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { position: sticky; top: 0; background: var(--surface); color: var(--ink-2); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.verdict { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--chip); font-size: 12.5px; white-space: nowrap; }
+.tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 6px 18px rgba(0,0,0,0.12); min-width: 160px; max-width: 280px; display: none; }
+.tip .t-title { color: var(--ink-2); margin-bottom: 4px; }
+.tip .t-row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.tip .t-row span.name { color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.tip .t-row b { font-variant-numeric: tabular-nums; }
+.tip .t-note { color: var(--ink-2); margin-top: 4px; white-space: normal; }
+.guide { columns: 2; column-gap: 32px; }
+.guide p, .guide li { color: var(--ink-2); margin: 0 0 8px; break-inside: avoid; }
+.guide b { color: var(--ink); }
+.guide ul { padding-left: 18px; margin: 0 0 8px; }
+.foot { color: var(--ink-2); font-size: 12.5px; margin-top: 18px; }
+.pending { opacity: 0.55; transition: opacity 0.15s; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 1000px) {
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .g-21, .g-11 { grid-template-columns: 1fr; }
+  .guide { columns: 1; }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 16px 16px 32px; }
+  .kpis { grid-template-columns: 1fr; }
+  header { flex-direction: column; }
+  .tile-value.hero { font-size: 44px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Panel de consumo analítico: México frente a la incertidumbre global</h1>
+    <p class="sub">Muestra de lo que puede generarse sobre la capa Gold del Proyecto Integrador PGBD: 283 meses, de enero de 2003 a julio de 2026, una fila por mes. Todos los cálculos se hacen en el navegador sobre el periodo que elijas.</p>
+  </div>
+  <button class="btn" id="theme" type="button" aria-label="Cambiar entre tema claro y oscuro">Tema oscuro</button>
+</header>
+
+<div class="filters" role="group" aria-label="Filtros del panel">
+  <div class="seg" id="presets" aria-label="Periodo">
+    <button type="button" data-from="2003" data-to="2026" aria-pressed="true">Todo</button>
+    <button type="button" data-from="2003" data-to="2010" aria-pressed="false">2003–2010</button>
+    <button type="button" data-from="2011" data-to="2019" aria-pressed="false">2011–2019</button>
+    <button type="button" data-from="2020" data-to="2026" aria-pressed="false">2020–2026</button>
+  </div>
+  <label>Desde <select id="from" aria-label="Año inicial"></select></label>
+  <label>Hasta <select id="to" aria-label="Año final"></select></label>
+  <label class="chk"><input type="checkbox" id="nocovid"> Excluir la ventana COVID de los cálculos (mar-2020 a dic-2021)</label>
+</div>
+
+<section class="kpis" id="kpis" aria-label="Indicadores clave">
+  <div class="card"><p class="tile-label">Correlación VIX ↔ tipo de cambio (variación anual)</p><p class="tile-value hero" id="k1v">–</p><p class="tile-note" id="k1n"></p></div>
+  <div class="card"><p class="tile-label">Meses de estrés global (VIX ≥ 25)</p><p class="tile-value" id="k2v">–</p><p class="tile-note" id="k2n"></p></div>
+  <div class="card"><p class="tile-label">Dólar promedio en estrés frente a calma</p><p class="tile-value" id="k3v">–</p><p class="tile-note" id="k3n"></p></div>
+  <div class="card"><p class="tile-label">Años con déficit fiscal real</p><p class="tile-value" id="k4v">–</p><p class="tile-note" id="k4n"></p></div>
+</section>
+
+<section class="card" style="margin-bottom:14px">
+  <div class="card-head">
+    <div><h2>Tipo de cambio y miedo en los mercados, mes a mes</h2><p class="card-sub">Arriba, pesos por dólar al cierre de cada mes; abajo, el VIX al cierre del mes. Comparten el eje de tiempo.</p></div>
+    <button class="btn" type="button" data-table="a" aria-pressed="false">Ver tabla</button>
+  </div>
+  <ul class="legend">
+    <li><span class="key-line" style="background:var(--tc)"></span>Tipo de cambio FIX</li>
+    <li><span class="key-line" style="background:var(--vix)"></span>VIX</li>
+    <li><span class="key-box" style="background:var(--wash-vix)"></span>Mes con VIX ≥ 25</li>
+    <li><span class="key-box" style="background:var(--wash-covid)"></span>Ventana COVID</li>
+    <li><span class="key-dot" style="background:var(--ink-2)"></span>Evento histórico</li>
+    <li id="legend-excl-a" hidden><span class="key-line" style="background:var(--muted)"></span>Excluido de los cálculos</li>
+  </ul>
+  <div class="chart" id="chart-a"></div>
+  <div class="tablebox" id="table-a" hidden></div>
+  <p class="howto"><b>Cómo leerla:</b> cuando el VIX sube por encima de 25 (franjas moradas), el dólar suele encarecerse; los picos de 2008–2009 y 2020 coinciden con la quiebra de Lehman Brothers y la pandemia. Pasa el cursor para ver el mes, los valores y el evento de ese mes.</p>
+</section>
+
+<div class="grid g-21">
+  <section class="card">
+    <div class="card-head">
+      <div><h2>Crecimiento anual: tipo de cambio frente a actividad</h2><p class="card-sub">Variación contra el mismo mes del año anterior, en %. Las dos series usan la misma escala.</p></div>
+      <button class="btn" type="button" data-table="c" aria-pressed="false">Ver tabla</button>
+    </div>
+    <ul class="legend">
+      <li><span class="key-line" style="background:var(--tc)"></span>Tipo de cambio (% anual)</li>
+      <li><span class="key-line" style="background:var(--igae)"></span>IGAE total (% anual)</li>
+      <li><span class="key-box" style="background:var(--wash-covid)"></span>Ventana COVID</li>
+    </ul>
+    <div class="chart" id="chart-c"></div>
+    <div class="tablebox" id="table-c" hidden></div>
+    <p class="howto"><b>Cómo leerla:</b> arriba de 0 el peso se deprecia (azul) o la economía crece (naranja). En las crisis las líneas se separan en sentidos opuestos: el dólar sube mientras la actividad cae.</p>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <div><h2>Dólar promedio por régimen de VIX</h2><p class="card-sub">Pesos por dólar, promedio de los meses de cada régimen.</p></div>
+      <button class="btn" type="button" data-table="d" aria-pressed="false">Ver tabla</button>
+    </div>
+    <div class="chart" id="chart-d"></div>
+    <div class="tablebox" id="table-d" hidden></div>
+    <p class="howto"><b>Cómo leerla:</b> es la consulta 1 del notebook 06. Compara niveles, no cambios: sirve para describir, no para probar causa.</p>
+  </section>
+</div>
+
+<div class="grid g-11">
+  <section class="card">
+    <div class="card-head">
+      <div><h2>Qué tan juntas se mueven las variables</h2><p class="card-sub">Correlación de Pearson entre variaciones anuales, con intervalo de confianza al 95&nbsp;%.</p></div>
+      <button class="btn" type="button" data-table="e" aria-pressed="false">Ver tabla</button>
+    </div>
+    <ul class="legend">
+      <li><span class="key-box" style="background:var(--emph)"></span>El intervalo excluye el 0</li>
+      <li><span class="key-box" style="background:var(--muted)"></span>El intervalo incluye el 0</li>
+    </ul>
+    <div class="chart" id="chart-e"></div>
+    <div class="tablebox" id="table-e" hidden></div>
+    <p class="howto"><b>Cómo leerla:</b> la barra es r (de −1 a +1) y la línea fina, su intervalo. Si la línea cruza el 0 (barra gris), no se puede afirmar que exista relación en ese periodo.</p>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <div><h2>Balance fiscal real por año</h2><p class="card-sub">Ingresos menos gastos del Gobierno Federal, en billones de pesos de diciembre de 2025.</p></div>
+      <button class="btn" type="button" data-table="f" aria-pressed="false">Ver tabla</button>
+    </div>
+    <div class="chart" id="chart-f"></div>
+    <div class="tablebox" id="table-f" hidden></div>
+    <p class="howto"><b>Cómo leerla:</b> cada barra hacia abajo es un año en que el gobierno gastó más de lo que ingresó. Es la consulta 3 del notebook 06; 2026 solo incluye de enero a julio, y el filtro COVID no aplica a cifras anuales.</p>
+  </section>
+</div>
+
+<section class="card" style="margin-bottom:14px">
+  <h2>Resumen oficial de hallazgos (notebook 07, muestra completa 2004–2026)</h2>
+  <p class="card-sub">Tabla fija exportada en reports/tablas_etapa_c/resumen_hallazgos.csv; no cambia con los filtros.</p>
+  <div class="tablebox" id="table-g" style="max-height:none"></div>
+</section>
+
+<section class="card">
+  <h2>Cómo se lee la data</h2>
+  <div class="guide">
+    <p><b>Una fila por mes.</b> La tabla final tiene 283 filas, de enero de 2003 a julio de 2026, y la clave es PERIODO (el primer día del mes). 2026 es un año parcial.</p>
+    <p><b>Tipo de cambio FIX:</b> pesos por dólar al último día hábil del mes (Banxico). Si sube, el peso se deprecia.</p>
+    <p><b>VIX:</b> el “índice del miedo” de la bolsa de EE. UU. Menos de 15 es calma, de 15 a 25 es normal y 25 o más es estrés, igual que en la consulta 1.</p>
+    <p><b>IGAE:</b> actividad económica de México (2018 = 100); industria son las actividades secundarias y servicios las terciarias.</p>
+    <p><b>INPC:</b> índice de precios; su variación anual es la inflación. <b>S&amp;P 500:</b> bolsa de EE. UU., al cierre y como promedio del mes.</p>
+    <p><b>Ingresos y gastos reales:</b> del Gobierno Federal (SHCP), deflactados con el INPC a pesos de diciembre de 2025.</p>
+    <p><b>Variación anual:</b> (valor de este mes ÷ mismo mes del año anterior − 1) × 100. Se comparan cambios y no niveles para no mezclar pesos con puntos de índice; la primera disponible es enero de 2004.</p>
+    <p><b>Correlación r:</b> +1 se mueven juntas, −1 en sentido contrario, 0 sin relación lineal. Menos de 0.2 es débil, de 0.2 a 0.4 moderada-baja y de 0.4 a 0.6 moderada. r² es la parte de la variación que comparten.</p>
+    <p><b>Intervalo de confianza:</b> bootstrap de bloques de 12 meses con 2,000 remuestreos, recalculado aquí para el periodo elegido; puede diferir en ±0.01 del notebook 07 por la aleatoriedad del remuestreo.</p>
+    <p><b>Ventana COVID:</b> de marzo de 2020 a diciembre de 2021. Al excluirla, sale de los cálculos y en las líneas se ve en gris.</p>
+    <p><b>Lo que el panel no dice:</b> muestra asociación, no causalidad, y describe el pasado; no sirve para pronosticar.</p>
+  </div>
+</section>
+
+<p class="foot" id="foot">Datos: capa Gold reconstruida con los mismos pasos del pipeline a partir de los archivos del repositorio (tipo_cambio_fix.csv, s&amp;p500_mensual.csv, igae_limpio.parquet, eventos_historicos.csv) y del INPC de INEGI. Coincide con las salidas de los notebooks 06 y 07: 49 meses de estrés con dólar promedio de $16.16 y r VIX–tipo de cambio de +0.44. Los ingresos y gastos de 2003 a 2010 vienen de la consulta 3 del notebook 06.</p>
+</div>
+<div class="tip" id="tip" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const RAW = {"cols":["p","tc","vix","spc","spp","igae","ind","serv","inpc"],"m":[["2003-01",10.9069,31.17,855.7,895.84,72.571,80.862,67.516,53.525],["2003-02",11.0324,29.63,841.15,837.62,70.941,80.452,65.725,53.674],["2003-03",10.7889,29.15,848.18,846.62,73.522,82.967,68.55,54.013],["2003-04",10.3,21.21,916.92,890.03,73.556,81.71,69.269,54.105],["2003-05",10.3377,19.47,963.59,935.96,74.76,81.981,70.625,53.931],["2003-06",10.437,19.52,974.5,988.0,74.309,81.687,69.383,53.975],["2003-07",10.5243,19.49,990.31,992.54,74.207,83.636,68.682,54.053],["2003-08",11.0475,18.63,1008.01,989.53,72.619,83.776,66.751,54.215],["2003-09",11.0133,22.72,995.97,1019.44,74.302,85.202,68.826,54.538],["2003-10",11.0525,16.1,1050.71,1038.73,74.776,85.743,69.299,54.738],["2003-11",11.3985,16.32,1058.2,1049.9,72.965,79.471,68.381,55.193],["2003-12",11.2372,18.31,1111.92,1080.64,76.158,83.003,71.458,55.43],["2004-01",11.0214,16.63,1131.13,1132.52,73.61,83.359,67.281,55.774],["2004-02",11.0606,14.55,1144.94,1143.36,72.557,82.126,66.978,56.108],["2004-03",11.1748,16.74,1126.21,1123.98,77.761,88.325,72.292,56.298],["2004-04",11.4093,17.19,1107.3,1133.08,76.015,85.658,70.861,56.383],["2004-05",11.4147,15.5,1120.68,1102.78,76.995,84.455,72.712,56.242],["2004-06",11.5258,14.34,1140.84,1132.76,77.969,85.827,73.123,56.332],["2004-07",11.4079,15.32,1101.72,1105.85,75.763,85.901,70.05,56.479],["2004-08",11.3807,15.29,1104.24,1088.93,75.863,86.586,70.567,56.828],["2004-09",11.3884,13.34,1114.58,1117.66,76.75,88.621,70.954,57.298],["2004-10",11.539,16.27,1130.2,1118.07,76.542,87.85,70.782,57.695],["2004-11",11.2373,13.24,1173.82,1168.94,77.597,83.925,73.127,58.187],["2004-12",11.1495,13.29,1211.92,1199.21,78.614,85.687,73.775,58.307],["2005-01",11.2141,12.82,1181.27,1181.41,74.599,84.629,68.564,58.309],["2005-02",11.0965,12.08,1203.6,1199.63,73.879,83.568,68.483,58.503],["2005-03",11.1783,14.02,1180.59,1194.9,76.063,86.322,70.941,58.767],["2005-04",11.0832,15.31,1156.85,1164.43,79.216,89.604,73.914,58.976],["2005-05",10.916,13.29,1191.5,1178.28,79.088,87.303,74.533,58.828],["2005-06",10.7752,12.04,1191.33,1202.25,78.088,86.656,73.393,58.772],["2005-07",10.6057,11.57,1234.18,1222.24,76.108,84.936,70.835,59.002],["2005-08",10.7995,12.6,1220.33,1224.27,78.496,89.324,73.116,59.072],["2005-09",10.7907,11.92,1228.81,1225.91,79.098,91.009,73.445,59.309],["2005-10",10.7857,15.32,1207.01,1191.96,78.969,90.455,73.338,59.455],["2005-11",10.5793,12.06,1249.48,1237.37,80.251,88.157,75.19,59.882],["2005-12",10.6344,12.07,1248.29,1262.07,81.09,89.746,75.819,60.25],["2006-01",10.4433,12.95,1280.08,1278.72,79.265,89.182,73.108,60.604],["2006-02",10.456,12.34,1280.66,1276.65,76.807,86.815,71.422,60.696],["2006-03",10.8935,11.39,1294.87,1293.73,82.036,94.587,75.927,60.773],["2006-04",11.0903,11.59,1310.61,1302.17,79.667,90.315,74.094,60.862],["2006-05",11.2966,16.44,1270.09,1290.01,84.411,93.231,79.514,60.591],["2006-06",11.2723,13.08,1270.2,1253.17,83.28,92.531,77.654,60.643],["2006-07",10.9181,14.95,1276.66,1260.23,80.641,91.966,74.246,60.809],["2006-08",10.9037,12.31,1303.82,1287.15,82.41,94.748,76.453,61.12],["2006-09",10.9935,11.98,1335.85,1317.74,82.163,95.01,76.114,61.737],["2006-10",10.764,11.1,1377.94,1363.38,83.526,95.364,77.381,62.007],["2006-11",10.9975,10.91,1400.63,1388.63,82.727,91.501,77.24,62.332],["2006-12",10.8116,11.56,1418.3,1416.42,82.526,89.575,77.366,62.692],["2007-01",11.0382,10.42,1438.24,1424.16,80.898,90.73,75.071,63.016],["2007-02",11.1682,15.42,1406.82,1444.79,78.349,88.541,72.647,63.192],["2007-03",11.0322,14.64,1420.86,1406.95,83.83,96.311,77.494,63.329],["2007-04",10.9278,14.22,1482.37,1463.64,81.968,92.415,76.497,63.291],["2007-05",10.7445,13.05,1530.62,1511.14,85.634,94.327,80.661,62.983],["2007-06",10.7946,16.23,1503.35,1514.49,84.988,93.127,79.679,63.058],["2007-07",10.9273,23.52,1455.27,1520.7,83.282,93.414,77.447,63.326],["2007-08",11.0378,23.38,1473.99,1454.62,84.276,94.692,79.212,63.584],["2007-09",10.9315,18.0,1526.75,1497.12,83.267,94.837,77.961,64.078],["2007-10",10.7023,18.53,1549.38,1539.66,86.594,97.332,81.041,64.327],["2007-11",10.8968,22.87,1481.14,1463.39,84.785,91.261,79.893,64.781],["2007-12",10.9157,22.5,1468.36,1479.22,83.551,90.485,79.263,65.049],["2008-01",10.8262,26.2,1378.55,1378.76,82.478,91.568,77.006,65.351],["2008-02",10.7243,26.54,1330.63,1354.87,81.217,91.903,75.443,65.545],["2008-03",10.6482,25.61,1322.7,1316.94,80.733,91.024,75.689,66.02],["2008-04",10.5095,20.79,1385.59,1370.47,86.804,96.102,82.048,66.17],["2008-05",10.3306,17.83,1400.38,1403.22,85.475,93.177,80.772,66.099],["2008-06",10.3069,23.95,1280.0,1341.25,85.477,93.027,80.655,66.372],["2008-07",10.0353,22.94,1267.38,1257.33,85.631,93.613,80.831,66.742],["2008-08",10.2847,20.65,1282.83,1281.47,83.083,92.531,78.898,67.127],["2008-09",10.9814,39.39,1166.36,1217.02,84.12,93.307,80.367,67.585],["2008-10",12.7125,59.89,968.75,968.8,86.632,96.128,81.706,68.045],["2008-11",13.3225,55.28,896.24,883.04,82.904,87.992,79.0,68.819],["2008-12",13.8325,40.0,903.25,877.56,83.156,87.714,79.459,69.296],["2009-01",14.3097,44.84,825.88,865.58,76.019,82.689,71.624,69.456],["2009-02",15.0698,46.35,735.09,805.23,73.651,79.792,70.373,69.609],["2009-03",14.1517,44.14,797.87,757.13,78.418,84.71,75.366,70.01],["2009-04",13.8443,36.5,872.81,848.15,76.257,83.456,72.009,70.255],["2009-05",13.1667,28.92,919.14,902.41,76.804,82.548,73.076,70.05],["2009-06",13.1722,26.35,919.32,926.12,79.09,82.618,76.266,70.179],["2009-07",13.2125,25.92,987.48,935.82,80.181,86.512,76.391,70.371],["2009-08",13.314,26.01,1020.62,1009.72,78.072,84.838,75.087,70.539],["2009-09",13.4928,25.61,1057.08,1044.55,80.064,87.49,77.02,70.893],["2009-10",13.1479,30.69,1036.19,1067.66,82.344,89.965,78.606,71.107],["2009-11",12.9157,24.51,1095.63,1088.07,82.196,86.444,78.867,71.476],["2009-12",13.0659,21.68,1115.1,1110.38,83.292,87.31,80.157,71.772],["2010-01",13.0098,24.62,1073.87,1123.58,77.818,85.267,73.556,72.552],["2010-02",12.7769,19.5,1104.49,1089.16,77.042,83.109,73.718,72.972],["2010-03",12.3306,17.59,1169.43,1152.05,83.848,90.957,80.709,73.49],["2010-04",12.2626,22.05,1186.69,1197.32,82.218,89.386,78.037,73.256],["2010-05",12.9146,32.07,1089.41,1125.06,82.732,88.35,78.917,72.794],["2010-06",12.8441,34.54,1030.71,1083.36,84.097,89.174,80.587,72.771],["2010-07",12.6455,23.5,1101.6,1079.8,83.78,90.328,79.778,72.929],["2010-08",13.1676,26.05,1049.33,1087.28,82.86,89.872,79.831,73.132],["2010-09",12.5998,23.7,1141.2,1122.08,83.531,90.231,80.722,73.515],["2010-10",12.3387,21.2,1183.26,1171.58,84.516,91.611,81.094,73.969],["2010-11",12.4664,23.54,1180.55,1198.89,86.268,88.717,84.02,74.562],["2010-12",12.3496,17.75,1257.64,1241.53,86.362,89.239,84.328,74.931],["2011-01",12.1519,19.53,1286.12,1282.62,81.06,86.77,77.908,75.296],["2011-02",12.1062,18.35,1327.22,1321.12,80.116,85.142,77.773,75.578],["2011-03",11.9084,17.74,1325.83,1304.49,87.174,92.862,84.688,75.723],["2011-04",11.5278,14.75,1363.61,1331.51,82.957,89.346,79.789,75.717],["2011-05",11.578,15.45,1345.2,1338.31,86.039,90.935,83.315,75.159],["2011-06",11.723,16.52,1320.64,1287.29,86.875,92.38,84.051,75.156],["2011-07",11.7425,25.25,1292.28,1325.18,86.131,92.788,82.309,75.516],["2011-08",12.348,31.62,1218.89,1185.31,87.29,93.505,84.77,75.636],["2011-09",13.7994,42.96,1131.42,1173.88,86.73,92.646,84.659,75.821],["2011-10",13.1802,29.96,1253.3,1207.22,87.547,95.452,83.833,76.333],["2011-11",13.61,27.8,1246.96,1226.41,90.786,94.534,88.099,77.158],["2011-12",13.9476,23.4,1257.6,1243.32,89.207,93.423,86.27,77.792],["2012-01",13.0077,19.44,1312.41,1300.58,85.358,91.191,82.316,78.343],["2012-02",12.7891,18.43,1365.68,1352.49,85.297,91.713,82.189,78.502],["2012-03",12.8093,15.5,1408.47,1389.24,90.12,96.983,87.009,78.547],["2012-04",12.9942,17.15,1397.91,1386.43,86.671,93.292,83.254,78.301],["2012-05",14.3047,24.06,1310.33,1341.27,90.126,96.232,86.696,78.054],["2012-06",13.4084,17.08,1362.16,1323.48,89.788,95.5,85.877,78.414],["2012-07",13.2833,18.93,1379.32,1359.78,89.915,97.436,85.639,78.854],["2012-08",13.2571,17.47,1406.58,1403.45,89.448,96.319,86.563,79.091],["2012-09",12.8695,15.73,1440.67,1443.42,87.314,95.157,84.374,79.439],["2012-10",13.0911,18.6,1412.16,1437.82,91.364,97.709,88.64,79.841],["2012-11",12.9268,15.87,1416.18,1394.51,93.411,95.515,91.128,80.383],["2012-12",12.9658,18.02,1426.19,1422.29,90.418,91.968,88.66,80.568],["2013-01",12.7094,14.28,1498.11,1480.4,87.662,91.796,85.293,80.893],["2013-02",12.7795,15.51,1514.68,1512.31,85.139,90.796,82.322,81.291],["2013-03",12.3612,12.7,1569.19,1550.83,87.349,92.461,85.489,81.887],["2013-04",12.1456,13.52,1597.57,1570.7,90.458,95.218,87.998,81.942],["2013-05",12.8035,16.3,1630.74,1639.84,91.669,96.751,88.546,81.669],["2013-06",13.0279,16.86,1606.28,1618.77,89.262,93.3,86.185,81.619],["2013-07",12.8464,13.45,1685.73,1668.68,91.107,96.416,87.926,81.592],["2013-08",13.3415,17.01,1632.97,1670.09,90.191,96.179,87.798,81.824],["2013-09",13.1747,16.6,1681.55,1687.17,88.219,93.224,86.729,82.132],["2013-10",13.0067,13.75,1756.54,1720.03,92.825,99.129,89.768,82.523],["2013-11",13.1101,13.7,1805.81,1783.54,93.048,95.1,90.998,83.292],["2013-12",13.0843,13.72,1848.36,1807.78,92.095,92.645,90.726,83.77],["2014-01",13.3769,18.41,1782.59,1822.36,88.055,92.336,85.723,84.519],["2014-02",13.2379,14.0,1859.45,1817.03,86.924,91.377,84.461,84.733],["2014-03",13.0549,13.88,1872.34,1863.52,91.513,98.478,88.567,84.965],["2014-04",13.0901,13.41,1883.95,1864.26,90.607,96.511,87.449,84.807],["2014-05",12.8609,11.4,1923.57,1889.77,93.772,99.027,90.348,84.536],["2014-06",12.9712,11.57,1960.23,1947.09,92.241,97.566,88.622,84.682],["2014-07",13.2269,16.95,1930.67,1973.1,94.151,99.599,90.866,84.915],["2014-08",13.0763,12.09,2003.37,1961.53,91.269,97.292,88.678,85.22],["2014-09",13.433,16.31,1972.29,1993.23,91.305,97.168,89.287,85.596],["2014-10",13.4773,14.03,2018.05,1937.27,95.619,102.784,92.406,86.07],["2014-11",13.8965,13.33,2067.56,2044.57,94.902,97.561,92.522,86.764],["2014-12",14.7414,19.2,2058.9,2054.27,95.498,96.249,93.918,87.189],["2015-01",14.9885,20.97,1994.99,2028.18,90.618,94.175,88.441,87.11],["2015-02",14.9553,13.34,2104.5,2082.2,89.268,94.123,86.59,87.275],["2015-03",15.2647,15.29,2067.89,2079.99,94.332,99.684,92.307,87.631],["2015-04",15.3714,14.55,2085.51,2094.86,92.929,97.793,90.452,87.404],["2015-05",15.3815,13.84,2107.39,2111.94,94.018,98.362,91.06,86.967],["2015-06",15.6854,18.23,2063.11,2099.28,95.599,98.934,93.543,87.113],["2015-07",16.0772,12.12,2103.84,2094.14,96.244,101.757,93.386,87.241],["2015-08",16.7829,28.43,1972.18,2039.87,93.907,100.53,91.159,87.425],["2015-09",16.9053,24.5,1920.03,1944.4,95.488,101.77,93.341,87.752],["2015-10",16.5244,15.07,2079.36,2024.81,97.292,103.55,94.649,88.204],["2015-11",16.5856,16.13,2080.41,2080.62,96.72,98.679,94.874,88.685],["2015-12",17.2487,18.21,2043.94,2054.08,97.508,97.813,95.684,89.047],["2016-01",18.1935,20.2,1940.24,1918.6,91.735,95.467,89.279,89.386],["2016-02",18.102,20.55,1932.23,1904.42,92.725,96.992,90.603,89.778],["2016-03",17.237,13.95,2059.74,2021.95,94.127,98.714,92.873,89.91],["2016-04",17.1767,15.7,2065.3,2075.54,95.749,100.295,93.464,89.625],["2016-05",18.4118,14.19,2096.95,2065.55,96.0,99.523,93.928,89.226],["2016-06",18.4646,15.63,2098.86,2083.89,97.383,99.967,95.278,89.324],["2016-07",18.7837,11.87,2173.6,2148.9,95.394,99.33,93.304,89.557],["2016-08",18.8611,13.42,2170.95,2177.48,96.882,101.136,95.013,89.809],["2016-09",19.3776,13.29,2168.27,2157.69,95.737,99.125,95.108,90.358],["2016-10",18.8887,17.06,2126.15,2143.02,97.663,101.401,96.284,90.906],["2016-11",20.5155,13.33,2198.81,2164.99,100.85,101.011,99.87,91.617],["2016-12",20.6194,14.04,2238.83,2246.63,99.786,97.6,99.461,92.039],["2017-01",20.7908,11.99,2278.87,2275.12,95.147,97.13,93.166,93.604],["2017-02",19.9957,12.92,2363.64,2329.91,93.328,96.185,92.192,94.145],["2017-03",18.7955,12.37,2362.72,2366.82,99.882,104.734,98.541,94.722],["2017-04",18.9594,10.82,2384.2,2359.31,94.251,96.8,92.95,94.839],["2017-05",18.6909,10.41,2411.8,2395.35,99.161,101.461,97.887,94.725],["2017-06",18.0626,11.18,2423.41,2433.99,99.895,101.286,98.296,94.964],["2017-07",17.8646,10.26,2470.3,2454.1,96.514,99.458,94.839,95.323],["2017-08",17.8145,10.59,2471.65,2456.22,99.228,102.621,98.266,95.794],["2017-09",18.159,9.51,2519.36,2492.84,95.757,98.525,95.404,96.094],["2017-10",19.1478,10.18,2575.26,2557.0,99.456,101.94,98.801,96.698],["2017-11",18.6229,11.28,2647.58,2593.61,102.799,100.713,102.506,97.695],["2017-12",19.6629,11.04,2673.61,2664.34,100.824,97.162,101.364,98.273],["2018-01",18.6069,13.54,2823.81,2789.8,97.406,97.727,96.408,98.795],["2018-02",18.8331,19.85,2713.83,2705.16,95.319,96.208,94.991,99.171],["2018-03",18.2709,19.97,2640.87,2702.77,98.984,100.211,99.461,99.492],["2018-04",18.7878,15.93,2648.05,2653.63,98.915,99.772,98.556,99.155],["2018-05",19.9759,15.43,2705.27,2701.49,102.013,102.506,101.367,98.994],["2018-06",19.6912,16.09,2718.37,2754.35,101.246,101.574,100.501,99.376],["2018-07",18.6457,12.83,2816.29,2793.64,100.146,101.267,99.611,99.909],["2018-08",19.1792,12.86,2901.52,2857.82,101.606,103.224,101.831,100.492],["2018-09",18.7231,12.12,2913.98,2901.5,97.998,100.126,98.145,100.917],["2018-10",20.3177,21.23,2711.74,2785.46,102.342,102.992,103.093,101.44],["2018-11",20.3455,18.07,2760.17,2723.23,104.006,99.569,104.981,102.303],["2018-12",19.6512,25.42,2506.85,2567.31,100.021,94.822,101.057,103.02],["2019-01",19.0388,16.57,2704.1,2607.39,98.524,97.336,98.42,103.108],["2019-02",19.2607,14.78,2784.49,2754.86,95.936,95.341,96.204,103.079],["2019-03",19.3779,13.71,2834.4,2803.98,99.93,101.053,100.428,103.476],["2019-04",19.0099,13.12,2945.83,2903.8,97.675,98.083,97.645,103.531],["2019-05",19.6426,18.71,2752.06,2854.71,101.336,100.35,101.504,103.233],["2019-06",19.2087,15.08,2941.76,2890.17,99.866,99.349,99.428,103.299],["2019-07",18.9929,16.12,2980.38,2996.11,100.509,100.158,100.688,103.687],["2019-08",20.0696,18.98,2926.46,2897.45,100.135,101.555,100.502,103.67],["2019-09",19.7345,16.24,2976.74,2982.16,97.493,97.596,98.506,103.942],["2019-10",19.1948,13.22,3037.56,2977.68,100.542,99.081,102.12,104.503],["2019-11",19.5352,12.62,3140.98,3104.9,102.895,96.915,104.925,105.346],["2019-12",18.8642,13.78,3230.78,3176.75,99.933,92.289,102.646,105.934],["2020-01",18.9082,18.84,3225.52,3278.2,98.307,96.075,98.779,106.447],["2020-02",19.776,40.11,2954.22,3277.31,95.26,93.643,96.654,106.889],["2020-03",23.4847,53.54,2584.59,2652.39,96.924,96.403,97.878,106.838],["2020-04",23.9283,34.15,2912.43,2761.98,76.331,69.748,79.098,105.755],["2020-05",22.1778,27.51,3044.31,2919.61,76.902,70.213,78.902,106.162],["2020-06",23.0893,30.43,3100.29,3104.66,86.481,85.211,85.911,106.743],["2020-07",22.2012,24.46,3271.12,3207.62,90.456,89.89,89.718,107.444],["2020-08",21.888,26.41,3500.31,3391.71,91.531,93.909,90.748,107.867],["2020-09",22.1438,26.37,3363.0,3365.52,92.966,93.826,93.076,108.114],["2020-10",21.2508,38.02,3269.96,3418.7,96.355,97.612,95.889,108.774],["2020-11",20.1398,20.57,3621.63,3548.99,99.301,95.369,99.83,108.856],["2020-12",19.9087,22.75,3756.07,3695.31,97.985,93.0,99.242,109.271],["2021-01",20.2248,33.09,3714.24,3793.75,93.118,92.246,92.467,110.21],["2021-02",20.939,27.95,3811.15,3883.43,90.873,89.255,91.847,110.907],["2021-03",20.44,19.4,3972.89,3910.51,99.807,99.874,100.694,111.824],["2021-04",20.1822,18.61,4181.17,4141.18,96.194,95.644,96.586,112.19],["2021-05",19.9213,16.76,4204.11,4167.85,98.212,95.685,98.589,112.419],["2021-06",19.9062,15.83,4297.5,4238.49,98.427,95.122,99.155,113.018],["2021-07",19.8455,18.24,4395.26,4363.71,97.306,95.789,97.566,113.682],["2021-08",20.0605,16.48,4522.68,4453.97,96.062,97.83,95.8,113.899],["2021-09",20.5623,23.14,4307.54,4445.54,93.724,93.634,94.627,114.601],["2021-10",20.5297,16.26,4605.38,4460.71,96.267,96.942,96.344,115.561],["2021-11",21.4453,27.19,4567.0,4667.39,101.089,96.2,101.864,116.884],["2021-12",20.4672,17.22,4766.18,4674.77,99.656,95.256,100.123,117.308],["2022-01",20.6352,24.83,4515.55,4573.82,94.772,95.945,93.157,118.002],["2022-02",20.4257,30.15,4373.94,4435.98,93.601,93.566,93.916,118.981],["2022-03",19.9112,20.56,4530.41,4391.27,101.592,103.684,101.15,120.159],["2022-04",20.3728,33.4,4131.93,4391.3,98.481,99.409,98.019,120.809],["2022-05",19.694,26.19,4132.15,4040.36,101.62,100.75,101.004,121.022],["2022-06",20.1335,28.71,3785.38,3898.95,100.245,99.121,100.279,122.044],["2022-07",20.3485,21.33,4130.29,3911.73,99.703,99.662,99.583,122.948],["2022-08",20.0962,25.87,3955.0,4158.56,101.693,103.676,101.497,123.803],["2022-09",20.0925,31.62,3585.62,3850.52,98.852,98.937,99.652,124.571],["2022-10",19.8245,25.88,3871.98,3726.05,100.791,101.618,100.864,125.276],["2022-11",19.3965,20.58,4080.11,3917.49,105.841,101.654,106.034,125.997],["2022-12",19.4715,21.67,3839.5,3912.38,103.995,99.82,104.244,126.478],["2023-01",18.7937,19.4,4076.6,3960.66,99.333,99.348,98.84,127.336],["2023-02",18.3448,20.7,3970.15,4079.68,97.087,96.537,97.481,128.046],["2023-03",18.0415,18.7,4109.31,3968.56,104.122,106.176,103.954,128.389],["2023-04",17.9975,15.78,4169.48,4121.47,100.254,100.316,100.319,128.363],["2023-05",17.7418,17.94,4179.83,4146.17,105.87,105.098,105.636,128.084],["2023-06",17.1358,13.59,4450.38,4345.37,104.089,102.998,104.237,128.214],["2023-07",16.7303,13.63,4588.96,4508.08,102.786,102.751,102.831,128.832],["2023-08",16.917,13.57,4507.66,4457.36,105.066,106.438,105.296,129.545],["2023-09",17.4127,17.52,4288.05,4409.09,102.623,102.971,103.511,130.12],["2023-10",18.0368,18.14,4193.8,4269.4,105.333,107.394,104.81,130.609],["2023-11",17.373,12.92,4567.8,4460.06,107.717,104.129,108.697,131.445],["2023-12",16.919,12.45,4769.83,4685.05,104.538,99.207,105.59,132.373],["2024-01",17.1633,14.35,4845.65,4804.49,101.706,101.525,102.128,133.555],["2024-02",17.0633,13.4,5096.27,5011.96,101.369,98.546,102.97,133.681],["2024-03",16.5323,13.01,5254.35,5170.57,102.723,101.821,103.913,134.065],["2024-04",17.0958,15.65,5035.69,5112.49,105.729,104.244,107.011,134.336],["2024-05",17.0177,12.92,5277.51,5235.23,107.473,104.909,108.283,134.087],["2024-06",18.2478,12.44,5460.48,5415.14,103.563,101.072,104.522,134.594],["2024-07",18.597,16.36,5522.3,5538.0,106.833,104.031,107.711,136.003],["2024-08",19.6535,15.0,5648.4,5478.21,105.571,104.766,107.033,136.013],["2024-09",19.644,16.73,5762.48,5621.26,102.549,101.804,103.913,136.08],["2024-10",20.0378,23.16,5705.45,5792.32,106.14,105.048,107.616,136.828],["2024-11",20.3212,13.51,6032.38,5929.92,108.058,102.143,110.341,137.424],["2024-12",20.7862,17.35,5881.63,6010.91,103.985,96.126,106.952,137.949],["2025-01",20.6068,16.43,6040.53,5979.52,101.348,97.703,102.996,138.343],["2025-02",20.508,19.63,5954.5,6038.69,100.492,97.006,102.738,138.726],["2025-03",20.438,22.28,5611.85,5683.98,105.468,104.062,106.809,139.161],["2025-04",19.6095,24.7,5569.06,5369.5,104.009,100.204,106.656,139.62],["2025-05",19.3858,18.57,5911.69,5810.92,107.408,104.416,108.452,140.012],["2025-06",18.8332,16.73,6204.95,6029.95,104.504,100.87,106.22,140.405],["2025-07",18.7963,16.72,6339.39,6296.5,105.661,101.579,108.158,140.78],["2025-08",18.644,15.36,6460.26,6408.95,104.823,101.388,107.059,140.867],["2025-09",18.3342,16.28,6688.46,6584.02,103.227,99.562,106.11,141.197],["2025-10",18.5725,17.44,6840.2,6735.69,107.921,104.811,110.137,141.708],["2025-11",18.3075,16.35,6849.09,6740.89,107.829,101.452,110.438,142.645],["2025-12",18.0012,14.95,6845.5,6853.03,107.417,98.381,110.27,143.042],["2026-01",17.331,17.44,6939.03,6929.12,100.967,96.714,103.049,143.588],["2026-02",17.2193,19.86,6878.88,6893.81,100.143,95.977,102.807,144.307],["2026-03",18.0033,25.25,6528.52,6654.42,106.739,102.854,109.534,145.544],["2026-04",17.5118,16.89,7209.01,6957.01,106.614,102.559,109.027,145.831],["2026-05",17.3505,15.32,7580.06,7412.55,108.549,103.811,110.288,145.527],["2026-06",17.4693,16.45,7499.36,7450.03,107.391,102.525,109.936,145.131],["2026-07",17.3288,15.99,7489.72,7481.34,109.21,104.284,112.444,145.169]],"fiscal":[[2003,2986.9,3246.5,12],[2004,3197.5,3452.3,12],[2005,3418.0,3657.8,12],[2006,3647.4,4057.5,12],[2007,3844.3,4326.1,12],[2008,4385.7,4777.3,12],[2009,4056.7,4583.5,12],[2010,4052.2,4746.9,12],[2011,4368.2,5054.1,12],[2012,4439.6,5184.9,12],[2013,4711.6,5392.1,12],[2014,4839.2,5655.7,12],[2015,5186.9,6081.7,12],[2016,5666.7,6627.3,12],[2017,5750.9,6076.9,12],[2018,5525.7,6224.5,12],[2019,5514.6,6197.0,12],[2020,5443.1,6230.8,12],[2021,5442.8,6466.7,12],[2022,5599.0,6740.9,12],[2023,5769.5,7119.3,12],[2024,5842.0,7833.3,12],[2025,6130.9,7950.0,12],[2026,3770.1,4764.5,7]],"eventos":[["2003-03","2003-03-20","Empieza invasión de Irak","Guerra"],["2008-09","2008-09-15","Quiebra de Lehman Brothers","Crisis financiera"],["2008-11","2008-11-04","Obama gana la elección","Política"],["2009-04","2009-04-23","Alerta por gripe A (H1N1)","Pandemia"],["2010-05","2010-05-02","Primer rescate de Grecia","Crisis financiera"],["2011-01","2011-01-14","Cae Ben Ali en Túnez (Primavera Árabe)","Política"],["2014-08","2014-08-08","OMS declara emergencia por ébola","Epidemia"],["2016-06","2016-06-23","Reino Unido vota el Brexit","Política"],["2016-11","2016-11-08","Trump gana la elección","Política"],["2017-09","2017-09-19","Terremoto en Puebla","Desastre natural"],["2018-03","2018-03-22","Empieza guerra comercial con China","Comercio"],["2018-07","2018-07-01","AMLO gana la elección","Política"],["2020-03","2020-03-11","OMS declara pandemia de COVID-19","Pandemia"],["2020-04","2020-04-20","Petróleo WTI en precio negativo","Energía"],["2020-07","2020-07-01","Entra en vigor el T-MEC","Comercio"],["2022-02","2022-02-24","Empieza guerra en Ucrania","Guerra"],["2023-10","2023-10-07","Empieza guerra Israel-Hamás en Gaza","Guerra"],["2023-10","2023-10-25","Huracán Otis golpea Acapulco","Desastre natural"],["2024-06","2024-06-02","Sheinbaum gana la elección","Política"],["2025-04","2025-04-02","Aranceles del Día de la Liberación","Comercio"]],"resumen":[["H1","VIX","Tipo de cambio USD/MXN",0.44,"[+0.27, +0.59]",0.386,"robusta (significativa y estable con y sin COVID)"],["H1","VIX","IGAE total",-0.328,"[-0.43, -0.08]",-0.185,"impulsada por COVID (sin COVID el IC cruza el 0)"],["H1","VIX","Servicios (terciarias)",-0.327,"[-0.45, -0.07]",-0.156,"impulsada por COVID (sin COVID el IC cruza el 0)"],["H1","VIX","Industria (secundarias)",-0.311,"[-0.40, -0.09]",-0.201,"impulsada por COVID (sin COVID el IC cruza el 0)"],["H2","S&P 500 promedio","IGAE total",0.362,"[+0.00, +0.59]",0.371,"impulsada por COVID (sin COVID el IC cruza el 0)"],["H2","S&P 500 cierre","IGAE total",0.321,"[-0.03, +0.56]",0.359,"no distinguible de cero en ningún escenario"],["H3","Tipo de cambio (mismo mes)","Inflación (INPC)",-0.181,"[-0.49, +0.16]",-0.125,"no distinguible de cero en ningún escenario"],["H4","Tipo de cambio (mismo mes)","IGAE total",-0.421,"[-0.61, -0.17]",-0.383,"impulsada por COVID (sin COVID el IC cruza el 0)"],["Fiscal","VIX","Ingresos reales del Gobierno",0.006,"[-0.12, +0.12]",0.032,"no distinguible de cero en ningún escenario"],["Fiscal","Tipo de cambio","Gastos reales del Gobierno",-0.059,"[-0.16, +0.04]",-0.06,"no distinguible de cero en ningún escenario"]]};
+const SVGNS = "http://www.w3.org/2000/svg";
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const fmt = (v, d = 2) => v == null || !isFinite(v) ? "–" : v.toLocaleString("es-MX", { minimumFractionDigits: d, maximumFractionDigits: d });
+const sgn = (v, d = 2) => v == null || !isFinite(v) ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), d);
+const mesTxt = p => MESES[+p.slice(5, 7) - 1] + "-" + p.slice(0, 4);
+
+// ---------- Datos base ----------
+const KEYS = ["tc", "vix", "spc", "spp", "igae", "ind", "serv", "inpc"];
+const M = RAW.m.map(r => { const o = {}; RAW.cols.forEach((c, i) => o[c] = r[i]); o.y = +o.p.slice(0, 4); return o; });
+M.forEach((r, i) => {
+  const q = i >= 12 ? M[i - 12] : null;
+  KEYS.forEach(k => { r["v_" + k] = q ? (r[k] / q[k] - 1) * 100 : null; });
+  r.covid = r.p >= "2020-03" && r.p <= "2021-12";
+});
+const EVENTOS = {};
+RAW.eventos.forEach(e => { (EVENTOS[e[0]] = EVENTOS[e[0]] || []).push(e); });
+const FISCAL = RAW.fiscal.map(f => ({ y: f[0], ing: f[1] / 1000, gas: f[2] / 1000, bal: (f[1] - f[2]) / 1000, meses: f[3] }));
+const PARES = [
+  ["v_vix", "v_tc", "VIX ↔ tipo de cambio"],
+  ["v_vix", "v_igae", "VIX ↔ IGAE total"],
+  ["v_vix", "v_ind", "VIX ↔ industria"],
+  ["v_vix", "v_serv", "VIX ↔ servicios"],
+  ["v_tc", "v_igae", "Tipo de cambio ↔ IGAE total"],
+  ["v_tc", "v_inpc", "Tipo de cambio ↔ inflación"],
+  ["v_spp", "v_igae", "S&P 500 (promedio) ↔ IGAE total"],
+];
+
+// ---------- Estado y filtros ----------
+const state = { from: 2003, to: 2026, nocovid: false };
+const selFrom = document.getElementById("from"), selTo = document.getElementById("to");
+for (let y = 2003; y <= 2026; y++) { selFrom.add(new Option(String(y), y)); selTo.add(new Option(String(y), y)); }
+function syncControls() {
+  selFrom.value = state.from; selTo.value = state.to;
+  document.querySelectorAll("#presets button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.from === state.from && +b.dataset.to === state.to)));
+  document.getElementById("nocovid").checked = state.nocovid;
+}
+document.querySelectorAll("#presets button").forEach(b => b.addEventListener("click", () => { state.from = +b.dataset.from; state.to = +b.dataset.to; update(); }));
+selFrom.addEventListener("change", () => { state.from = +selFrom.value; if (state.from > state.to) state.to = state.from; update(); });
+selTo.addEventListener("change", () => { state.to = +selTo.value; if (state.to < state.from) state.from = state.to; update(); });
+document.getElementById("nocovid").addEventListener("change", e => { state.nocovid = e.target.checked; update(); });
+
+// ---------- Estadística ----------
+function pearson(a, b, idx, n) {
+  let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
+  for (let k = 0; k < n; k++) { const i = idx ? idx[k] : k; const x = a[i], y = b[i]; sa += x; sb += y; saa += x * x; sbb += y * y; sab += x * y; }
+  const cov = sab - sa * sb / n, va = saa - sa * sa / n, vb = sbb - sb * sb / n;
+  return va > 0 && vb > 0 ? cov / Math.sqrt(va * vb) : NaN;
+}
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function percentil(s, p) { if (!s.length) return NaN; const pos = (p / 100) * (s.length - 1), lo = Math.floor(pos), hi = Math.ceil(pos); return s[lo] + (s[hi] - s[lo]) * (pos - lo); }
+function correlaciones(rows) {
+  const n = rows.length;
+  const cols = {};
+  ["v_vix", "v_tc", "v_igae", "v_ind", "v_serv", "v_inpc", "v_spp"].forEach(k => cols[k] = Float64Array.from(rows, r => r[k]));
+  const res = PARES.map(([a, b, label]) => ({ label, r: n >= 3 ? pearson(cols[a], cols[b], null, n) : NaN, lo: NaN, hi: NaN }));
+  const BLOQUE = 12, B = 2000;
+  if (n >= 2 * BLOQUE) {
+    const rng = mulberry32(42), nb = Math.ceil(n / BLOQUE), maxIni = n - BLOQUE, idx = new Int32Array(n);
+    const boots = PARES.map(() => new Float64Array(B));
+    for (let b = 0; b < B; b++) {
+      let k = 0;
+      for (let j = 0; j < nb && k < n; j++) { const s = Math.floor(rng() * (maxIni + 1)); for (let t = 0; t < BLOQUE && k < n; t++) idx[k++] = s + t; }
+      PARES.forEach(([a, c], pi) => { boots[pi][b] = pearson(cols[a], cols[c], idx, n); });
+    }
+    boots.forEach((arr, pi) => { const s = Array.from(arr).filter(Number.isFinite).sort((x, y) => x - y); res[pi].lo = percentil(s, 2.5); res[pi].hi = percentil(s, 97.5); });
+  }
+  return { n, res };
+}
+
+// ---------- Utilidades SVG ----------
+function el(tag, attrs, parent, style) {
+  const e = document.createElementNS(SVGNS, tag);
+  if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (style) for (const k in style) e.style[k] = style[k];
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function txt(parent, x, y, s, opts = {}) {
+  const t = el("text", { x, y, "text-anchor": opts.anchor || "start", "dominant-baseline": opts.base || "auto" }, parent,
+    { fill: opts.color || "var(--ink-2)", fontSize: (opts.size || 12) + "px", fontWeight: opts.weight || 400, fontVariantNumeric: opts.tab ? "tabular-nums" : "normal" });
+  // Halo del color de la superficie: la retícula no atraviesa el texto
+  if (opts.halo) Object.assign(t.style, { paintOrder: "stroke", stroke: "var(--surface)", strokeWidth: "4px", strokeLinejoin: "round" });
+  t.textContent = s;
+  return t;
+}
+// Dominio "redondo" que contiene los datos: lo y hi caen en múltiplos del paso
+function niceDomain(min, max, count = 5) {
+  if (!(max > min)) { max = min + 1; }
+  const span = max - min, step0 = span / count, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= count) || 10 * mag;
+  const lo = Math.floor(min / step + 1e-9) * step, hi = Math.ceil(max / step - 1e-9) * step;
+  const ticks = []; for (let v = lo; v <= hi + step / 1e6; v += step) ticks.push(+v.toFixed(10));
+  return { lo, hi, ticks, step };
+}
+function svgFor(container, height, label) {
+  container.textContent = "";
+  const w = Math.max(300, container.clientWidth);
+  const svg = el("svg", { viewBox: `0 0 ${w} ${height}`, width: w, height, role: "img", "aria-label": label, tabindex: "0" }, container);
+  return { svg, w };
+}
+
+// ---------- Tooltip ----------
+const tip = document.getElementById("tip");
+function showTip(clientX, clientY, title, rows, note) {
+  tip.textContent = "";
+  const t = document.createElement("div"); t.className = "t-title"; t.textContent = title; tip.appendChild(t);
+  rows.forEach(([name, value, color]) => {
+    const row = document.createElement("div"); row.className = "t-row";
+    const nm = document.createElement("span"); nm.className = "name";
+    if (color) { const k = document.createElement("span"); k.className = "key-line"; k.style.background = color; nm.appendChild(k); }
+    nm.appendChild(document.createTextNode(name));
+    const b = document.createElement("b"); b.textContent = value;
+    row.appendChild(nm); row.appendChild(b); tip.appendChild(row);
+  });
+  if (note) { const n = document.createElement("div"); n.className = "t-note"; n.textContent = note; tip.appendChild(n); }
+  tip.style.display = "block";
+  const r = tip.getBoundingClientRect(), pad = 14;
+  let x = clientX + pad, y = clientY + pad;
+  if (x + r.width > window.innerWidth - 8) x = clientX - r.width - pad;
+  if (y + r.height > window.innerHeight - 8) y = clientY - r.height - pad;
+  tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+// Eje X de meses: posición por índice
+function monthAxis(g, rows, x, y0, w) {
+  const years = [...new Set(rows.map(r => r.y))];
+  // Paso entre etiquetas: el de siempre, o más amplio si la gráfica es angosta (mínimo ~40 px por etiqueta)
+  const pxYear = rows.length > 1 ? (x(rows.length - 1) - x(0)) * 12 / (rows.length - 1) : 999;
+  const base = years.length > 16 ? 4 : years.length > 8 ? 2 : 1;
+  const every = Math.max(base, [1, 2, 4, 5, 10].find(k => k * pxYear >= 40) || 10);
+  rows.forEach((r, i) => {
+    if (r.p.slice(5) === "01" && (r.y - years[0]) % every === 0) {
+      el("line", { x1: x(i), x2: x(i), y1: y0, y2: y0 + 4 }, g, { stroke: "var(--axis)", strokeWidth: 1 });
+      txt(g, x(i), y0 + 18, String(r.y), { anchor: "middle", tab: true });
+    }
+  });
+}
+// Segmentos de línea, en gris los meses excluidos
+function drawLine(g, rows, x, y, key, color) {
+  let seg = [], segEx = null;
+  const flush = () => {
+    if (seg.length > 1) el("path", { d: "M" + seg.map(p => p.join(",")).join("L"), fill: "none" }, g,
+      { stroke: segEx ? "var(--muted)" : color, strokeWidth: 2, strokeLinejoin: "round", strokeLinecap: "round" });
+  };
+  rows.forEach((r, i) => {
+    const v = r[key];
+    if (v == null) { flush(); seg = []; return; }
+    const ex = state.nocovid && r.covid;
+    const pt = [x(i).toFixed(1), y(v).toFixed(1)];
+    if (segEx !== null && ex !== segEx) { seg.push(pt); flush(); seg = [seg[seg.length - 1]]; }
+    else seg.push(pt);
+    segEx = ex;
+  });
+  flush();
+}
+function bands(g, rows, x, top, h, test, fill) {
+  let start = null;
+  const step = rows.length > 1 ? x(1) - x(0) : 10;
+  rows.forEach((r, i) => {
+    const on = test(r);
+    if (on && start === null) start = i;
+    if ((!on || i === rows.length - 1) && start !== null) {
+      const end = on ? i : i - 1;
+      el("rect", { x: x(start) - step / 2, y: top, width: (end - start + 1) * step, height: h }, g, { fill });
+      start = null;
+    }
+  });
+}
+
+// ---------- Gráfica A: tipo de cambio + VIX (múltiplos pequeños) ----------
+function chartA(rows) {
+  const c = document.getElementById("chart-a");
+  const H1 = 240, H2 = 130, gap = 38, top = 40, bottom = 26, left = 46, right = 70;
+  const height = top + H1 + gap + H2 + bottom;
+  const { svg, w } = svgFor(c, height, "Tipo de cambio FIX y VIX mensuales del periodo elegido");
+  const n = rows.length, pw = w - left - right;
+  const x = i => left + (n > 1 ? i * pw / (n - 1) : pw / 2);
+  // Panel 1: tipo de cambio
+  const d1 = niceDomain(Math.min(...rows.map(r => r.tc)), Math.max(...rows.map(r => r.tc)), 5);
+  const y1 = v => top + H1 - (v - d1.lo) / (d1.hi - d1.lo) * H1;
+  const g = el("g", null, svg);
+  bands(g, rows, x, top, H1, r => r.vix > 25, "var(--wash-vix)");
+  bands(g, rows, x, top, H1, r => r.covid, "var(--wash-covid)");
+  bands(g, rows, x, top + H1 + gap, H2, r => r.covid, "var(--wash-covid)");
+  d1.ticks.forEach(v => {
+    el("line", { x1: left, x2: w - right, y1: y1(v), y2: y1(v) }, g, { stroke: "var(--grid)", strokeWidth: 1 });
+    txt(g, left - 8, y1(v), fmt(v, v % 1 ? 1 : 0), { anchor: "end", base: "middle", tab: true });
+  });
+  txt(g, left, 14, "Pesos por dólar", { size: 12 });
+  drawLine(g, rows, x, y1, "tc", "var(--tc)");
+  // eventos: franja de puntos sobre el panel
+  rows.forEach((r, i) => { if (EVENTOS[r.p]) el("circle", { cx: x(i), cy: top - 12, r: 4 }, g, { fill: "var(--ink-2)", stroke: "var(--surface)", strokeWidth: 2 }); });
+  const last = rows[n - 1];
+  el("circle", { cx: x(n - 1), cy: y1(last.tc), r: 4 }, g, { fill: "var(--tc)", stroke: "var(--surface)", strokeWidth: 2 });
+  txt(g, x(n - 1) + 8, y1(last.tc), fmt(last.tc), { base: "middle", color: "var(--ink)", weight: 600, tab: true });
+  // Panel 2: VIX
+  const top2 = top + H1 + gap;
+  const d2v = niceDomain(0, Math.max(30, ...rows.map(r => r.vix)), 3);
+  const y2 = v => top2 + H2 - v / d2v.hi * H2;
+  d2v.ticks.forEach(v => {
+    el("line", { x1: left, x2: w - right, y1: y2(v), y2: y2(v) }, g, { stroke: "var(--grid)", strokeWidth: 1 });
+    txt(g, left - 8, y2(v), fmt(v, 0), { anchor: "end", base: "middle", tab: true });
+  });
+  [[25, "25 estrés"], [15, "15 calma"]].forEach(([v, s]) => {
+    el("line", { x1: left, x2: w - right, y1: y2(v), y2: y2(v) }, g, { stroke: "var(--axis)", strokeWidth: 1 });
+    txt(g, w - right + 6, y2(v), s, { base: "middle", size: 11 });
+  });
+  txt(g, left, top2 - 8, "VIX (puntos)", { size: 12 });
+  drawLine(g, rows, x, y2, "vix", "var(--vix)");
+  el("line", { x1: left, x2: w - right, y1: top2 + H2, y2: top2 + H2 }, g, { stroke: "var(--axis)", strokeWidth: 1 });
+  monthAxis(g, rows, x, top2 + H2, w);
+  // Interacción: retícula vertical compartida
+  const cross = el("line", { y1: top - 20, y2: top2 + H2, visibility: "hidden" }, svg, { stroke: "var(--ink-2)", strokeWidth: 1 });
+  const m1 = el("circle", { r: 4, visibility: "hidden" }, svg, { fill: "var(--tc)", stroke: "var(--surface)", strokeWidth: 2 });
+  const m2 = el("circle", { r: 4, visibility: "hidden" }, svg, { fill: "var(--vix)", stroke: "var(--surface)", strokeWidth: 2 });
+  const hit = el("rect", { x: left, y: top - 20, width: pw, height: top2 + H2 - top + 20 }, svg, { fill: "transparent", cursor: "crosshair" });
+  let cur = n - 1;
+  const marks = [cross, m1, m2];
+  const show = (i, cx, cy) => {
+    cur = i; const r = rows[i];
+    marks.forEach(e => e.setAttribute("visibility", "visible"));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i));
+    m1.setAttribute("cx", x(i)); m1.setAttribute("cy", y1(r.tc)); m2.setAttribute("cx", x(i)); m2.setAttribute("cy", y2(r.vix));
+    const reg = r.vix < 15 ? "calma" : r.vix <= 25 ? "normal" : "estrés";
+    const ev = EVENTOS[r.p] ? EVENTOS[r.p].map(e => e[2] + " (" + e[3].toLowerCase() + ")").join("; ") : null;
+    const notas = [ev ? "Evento: " + ev : null, r.covid ? (state.nocovid ? "Ventana COVID, excluida de los cálculos" : "Ventana COVID") : null].filter(Boolean).join(" · ");
+    showTip(cx, cy, mesTxt(r.p), [["Tipo de cambio", "$" + fmt(r.tc), "var(--tc)"], ["VIX", fmt(r.vix, 1) + " · " + reg, "var(--vix)"]], notas || null);
+  };
+  crosshair(svg, hit, n, x, w, left, pw, show, marks);
+  // Tabla
+  tabla("table-a", ["Mes", "Tipo de cambio", "VIX", "Régimen", "Evento"], rows.map(r => [mesTxt(r.p), fmt(r.tc), fmt(r.vix, 1),
+    r.vix < 15 ? "Calma" : r.vix <= 25 ? "Normal" : "Estrés", EVENTOS[r.p] ? EVENTOS[r.p].map(e => e[2]).join("; ") : ""]), [1, 2]);
+}
+// Retícula: puntero, toque y teclado (flechas) con el mismo efecto
+function crosshair(svg, hit, n, x, w, left, pw, show, marks) {
+  let cur = n - 1;
+  const hide = () => { marks.forEach(e => e.setAttribute("visibility", "hidden")); hideTip(); };
+  const locate = ev => { const b = svg.getBoundingClientRect(); const sx = (ev.clientX - b.left) * (w / b.width); return Math.max(0, Math.min(n - 1, Math.round((sx - left) / pw * (n - 1)))); };
+  const at = (i, ev) => { cur = i; show(i, ev.clientX, ev.clientY); };
+  hit.addEventListener("pointermove", ev => at(locate(ev), ev));
+  hit.addEventListener("pointerdown", ev => at(locate(ev), ev));
+  hit.addEventListener("pointerleave", hide);
+  const fromKey = i => { cur = i; const b = svg.getBoundingClientRect(); show(i, b.left + x(i) * b.width / w, b.top + 60); };
+  svg.addEventListener("keydown", ev => {
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") { ev.preventDefault(); fromKey(Math.max(0, Math.min(n - 1, cur + (ev.key === "ArrowRight" ? 1 : -1)))); }
+    else if (ev.key === "Escape") hide();
+  });
+  svg.addEventListener("focus", () => fromKey(cur));
+  svg.addEventListener("blur", hide);
+}
+
+// ---------- Gráfica C: variaciones anuales en una sola escala ----------
+function chartC(rows) {
+  const c = document.getElementById("chart-c");
+  const H = 260, top = 16, bottom = 26, left = 46, right = 96;
+  const { svg, w } = svgFor(c, top + H + bottom, "Variación anual del tipo de cambio y del IGAE total");
+  const rs = rows.filter(r => r.v_tc != null);
+  if (rs.length < 2) { txt(svg, 12, 40, "No hay variaciones anuales en este periodo.", {}); tabla("table-c", ["Mes"], []); return; }
+  const n = rs.length, pw = w - left - right;
+  const x = i => left + i * pw / (n - 1);
+  const vals = rs.flatMap(r => [r.v_tc, r.v_igae]);
+  const dc = niceDomain(Math.min(0, ...vals), Math.max(0, ...vals), 6);
+  const y = v => top + H - (v - dc.lo) / (dc.hi - dc.lo) * H;
+  const g = el("g", null, svg);
+  bands(g, rs, x, top, H, r => r.covid, "var(--wash-covid)");
+  dc.ticks.forEach(v => {
+    el("line", { x1: left, x2: w - right, y1: y(v), y2: y(v) }, g, { stroke: v === 0 ? "var(--axis)" : "var(--grid)", strokeWidth: 1 });
+    txt(g, left - 8, y(v), (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + "\u00a0%", { anchor: "end", base: "middle", tab: true });
+  });
+  drawLine(g, rs, x, y, "v_igae", "var(--igae)");
+  drawLine(g, rs, x, y, "v_tc", "var(--tc)");
+  const last = rs[n - 1];
+  const ends = [["v_tc", "var(--tc)", "TC"], ["v_igae", "var(--igae)", "IGAE"]].map(([k, col, nm]) => ({ k, col, nm, yy: y(last[k]) })).sort((a, b) => a.yy - b.yy);
+  if (ends[1].yy - ends[0].yy < 16) { const mid = (ends[0].yy + ends[1].yy) / 2; ends[0].ly = mid - 8; ends[1].ly = mid + 8; } else ends.forEach(e => e.ly = e.yy);
+  ends.forEach(e => {
+    el("circle", { cx: x(n - 1), cy: e.yy, r: 4 }, g, { fill: e.col, stroke: "var(--surface)", strokeWidth: 2 });
+    txt(g, x(n - 1) + 8, e.ly, e.nm + " " + sgn(last[e.k], 1) + "\u00a0%", { base: "middle", color: "var(--ink)", size: 11.5, weight: 600, tab: true });
+  });
+  monthAxis(g, rs, x, top + H, w);
+  const cross = el("line", { y1: top, y2: top + H, visibility: "hidden" }, svg, { stroke: "var(--ink-2)", strokeWidth: 1 });
+  const da = el("circle", { r: 4, visibility: "hidden" }, svg, { fill: "var(--tc)", stroke: "var(--surface)", strokeWidth: 2 });
+  const db = el("circle", { r: 4, visibility: "hidden" }, svg, { fill: "var(--igae)", stroke: "var(--surface)", strokeWidth: 2 });
+  const hit = el("rect", { x: left, y: top, width: pw, height: H }, svg, { fill: "transparent", cursor: "crosshair" });
+  const marks = [cross, da, db];
+  const show = (i, cx, cy) => {
+    const r = rs[i];
+    marks.forEach(e => e.setAttribute("visibility", "visible"));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i));
+    da.setAttribute("cx", x(i)); da.setAttribute("cy", y(r.v_tc)); db.setAttribute("cx", x(i)); db.setAttribute("cy", y(r.v_igae));
+    showTip(cx, cy, mesTxt(r.p), [["Tipo de cambio", sgn(r.v_tc, 1) + "\u00a0%", "var(--tc)"], ["IGAE total", sgn(r.v_igae, 1) + "\u00a0%", "var(--igae)"]],
+      r.covid ? (state.nocovid ? "Ventana COVID, excluida de los cálculos" : "Ventana COVID") : null);
+  };
+  crosshair(svg, hit, n, x, w, left, pw, show, marks);
+  tabla("table-c", ["Mes", "Tipo de cambio (% anual)", "IGAE total (% anual)"], rs.map(r => [mesTxt(r.p), sgn(r.v_tc, 1), sgn(r.v_igae, 1)]), [1, 2]);
+}
+
+// ---------- Gráfica D: dólar por régimen ----------
+function chartD(calc) {
+  const c = document.getElementById("chart-d");
+  const H = 220, top = 30, bottom = 66, left = 16, right = 16;
+  const { svg, w } = svgFor(c, top + H + bottom, "Dólar promedio por régimen de VIX");
+  const regs = [["Calma", "VIX < 15", r => r.vix < 15], ["Normal", "VIX 15–25", r => r.vix >= 15 && r.vix <= 25], ["Estrés", "VIX ≥ 25", r => r.vix > 25]];
+  const data = regs.map(([nm, rango, f]) => { const rs = calc.filter(f); return { nm, rango, n: rs.length, avg: rs.length ? rs.reduce((s, r) => s + r.tc, 0) / rs.length : null, min: rs.length ? Math.min(...rs.map(r => r.tc)) : null, max: rs.length ? Math.max(...rs.map(r => r.tc)) : null }; });
+  const vmax = Math.max(...data.map(d => d.avg || 0)) || 1;
+  const pw = w - left - right, slot = pw / 3, bw = Math.min(56, slot * 0.5);
+  const y = v => top + H - v / (vmax * 1.08) * H;
+  const g = el("g", null, svg);
+  el("line", { x1: left, x2: w - right, y1: top + H, y2: top + H }, g, { stroke: "var(--axis)", strokeWidth: 1 });
+  data.forEach((d, i) => {
+    const cx = left + slot * i + slot / 2;
+    txt(g, cx, top + H + 20, d.nm, { anchor: "middle", color: "var(--ink)", weight: 600 });
+    txt(g, cx, top + H + 36, d.rango, { anchor: "middle", size: 11.5 });
+    txt(g, cx, top + H + 52, d.n + (d.n === 1 ? " mes" : " meses"), { anchor: "middle", size: 11.5, tab: true });
+    if (d.avg == null) { txt(g, cx, top + H - 10, "sin meses", { anchor: "middle", size: 11.5 }); return; }
+    const yy = y(d.avg), h = top + H - yy, rr = Math.min(4, h);
+    const path = `M${cx - bw / 2},${top + H}V${yy + rr}Q${cx - bw / 2},${yy} ${cx - bw / 2 + rr},${yy}H${cx + bw / 2 - rr}Q${cx + bw / 2},${yy} ${cx + bw / 2},${yy + rr}V${top + H}Z`;
+    const bar = el("path", { d: path, tabindex: "0", role: "img", "aria-label": `${d.nm}: ${fmt(d.avg)} pesos por dólar, ${d.n} meses` }, g, { fill: "var(--tc)", cursor: "default" });
+    txt(g, cx, yy - 8, "$" + fmt(d.avg), { anchor: "middle", color: "var(--ink)", weight: 650, size: 13, tab: true });
+    const hitR = el("rect", { x: cx - slot / 2 + 4, y: top, width: slot - 8, height: H }, g, { fill: "transparent" });
+    const on = (ev, viaFocus) => { bar.style.opacity = 0.8; const b = bar.getBoundingClientRect(); showTip(viaFocus ? b.right : ev.clientX, viaFocus ? b.top : ev.clientY, d.nm + " (" + d.rango + ")", [["Promedio", "$" + fmt(d.avg)], ["Mínimo", "$" + fmt(d.min)], ["Máximo", "$" + fmt(d.max)], ["Meses", String(d.n)]]); };
+    const off = () => { bar.style.opacity = 1; hideTip(); };
+    hitR.addEventListener("pointermove", ev => on(ev)); hitR.addEventListener("pointerdown", ev => on(ev)); hitR.addEventListener("pointerleave", off);
+    bar.addEventListener("focus", ev => on(ev, true)); bar.addEventListener("blur", off);
+  });
+  tabla("table-d", ["Régimen", "Rango", "Meses", "Promedio", "Mínimo", "Máximo"], data.map(d => [d.nm, d.rango, String(d.n), "$" + fmt(d.avg), "$" + fmt(d.min), "$" + fmt(d.max)]), [2, 3, 4, 5]);
+  return data;
+}
+
+// ---------- Gráfica E: correlaciones con intervalo ----------
+function chartE(cor) {
+  const c = document.getElementById("chart-e");
+  // En pantallas angostas el nombre del par va encima de su barra, no a la izquierda
+  const stacked = c.clientWidth < 520;
+  const rowH = stacked ? 50 : 34, top = 10, bottom = 30, right = 20;
+  const labelW = stacked ? 0 : Math.min(230, Math.max(150, c.clientWidth * 0.42));
+  const { svg, w } = svgFor(c, top + rowH * PARES.length + bottom, "Correlaciones entre variaciones anuales con intervalo de confianza");
+  const x0 = stacked ? 14 : labelW + 8, pw = w - x0 - right;
+  const x = v => x0 + (v + 1) / 2 * pw;
+  const g = el("g", null, svg);
+  [-1, -0.5, 0, 0.5, 1].forEach(v => {
+    el("line", { x1: x(v), x2: x(v), y1: top, y2: top + rowH * PARES.length }, g, { stroke: v === 0 ? "var(--axis)" : "var(--grid)", strokeWidth: 1 });
+    txt(g, x(v), top + rowH * PARES.length + 18, (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v), { anchor: "middle", tab: true });
+  });
+  if (cor.n < 24) txt(g, x0, top + 14, "Periodo muy corto: menos de 24 meses de variaciones.", { size: 12 });
+  cor.res.forEach((d, i) => {
+    const rowTop = top + rowH * i, cy = stacked ? rowTop + 34 : rowTop + rowH / 2;
+    if (stacked) txt(g, 0, rowTop + 12, d.label, { base: "middle", color: "var(--ink)", size: 12.5, halo: true });
+    else txt(g, labelW, cy, d.label, { anchor: "end", base: "middle", color: "var(--ink)", size: 12.5 });
+    if (!isFinite(d.r)) return;
+    const sig = isFinite(d.lo) && (d.lo > 0 || d.hi < 0);
+    const col = sig ? "var(--emph)" : "var(--muted)";
+    const xa = Math.min(x(0), x(d.r)), wd = Math.abs(x(d.r) - x(0)), bh = 12;
+    const bar = el("rect", { x: xa, y: cy - bh / 2, width: Math.max(1, wd), height: bh, rx: 2, tabindex: "0", role: "img",
+      "aria-label": `${d.label}: r ${sgn(d.r)}${isFinite(d.lo) ? `, intervalo ${sgn(d.lo)} a ${sgn(d.hi)}` : ""}` }, g, { fill: col });
+    if (isFinite(d.lo)) {
+      el("line", { x1: x(d.lo), x2: x(d.hi), y1: cy, y2: cy }, g, { stroke: "var(--ink-2)", strokeWidth: 1.5 });
+      [d.lo, d.hi].forEach(v => el("line", { x1: x(v), x2: x(v), y1: cy - 5, y2: cy + 5 }, g, { stroke: "var(--ink-2)", strokeWidth: 1.5 }));
+    }
+    const lx = d.r >= 0 ? Math.max(x(d.r), isFinite(d.hi) ? x(d.hi) : 0) + 6 : Math.min(x(d.r), isFinite(d.lo) ? x(d.lo) : 1e9) - 6;
+    txt(g, lx, cy, sgn(d.r), { anchor: d.r >= 0 ? "start" : "end", base: "middle", color: "var(--ink)", weight: 600, size: 12, tab: true });
+    const hitR = el("rect", { x: 0, y: rowTop, width: w, height: rowH }, g, { fill: "transparent" });
+    const rows = [["r", sgn(d.r)], ["Intervalo 95\u00a0%", isFinite(d.lo) ? sgn(d.lo) + " a " + sgn(d.hi) : "–"], ["r²", isFinite(d.r) ? fmt(d.r * d.r * 100, 0) + "\u00a0%" : "–"], ["Meses", String(cor.n)]];
+    const note = sig ? "El intervalo excluye el 0: relación distinguible de cero." : "El intervalo incluye el 0: no se afirma relación.";
+    const on = (ev, viaFocus) => { bar.style.opacity = 0.75; const b = bar.getBoundingClientRect(); showTip(viaFocus ? b.right : ev.clientX, viaFocus ? b.top : ev.clientY, d.label, rows, note); };
+    const off = () => { bar.style.opacity = 1; hideTip(); };
+    hitR.addEventListener("pointermove", ev => on(ev)); hitR.addEventListener("pointerdown", ev => on(ev)); hitR.addEventListener("pointerleave", off);
+    bar.addEventListener("focus", ev => on(ev, true)); bar.addEventListener("blur", off);
+  });
+  tabla("table-e", ["Par de variables", "r", "IC 95\u00a0% inferior", "IC 95\u00a0% superior", "¿Excluye el 0?"], cor.res.map(d => [d.label, sgn(d.r), sgn(d.lo), sgn(d.hi),
+    isFinite(d.lo) ? (d.lo > 0 || d.hi < 0 ? "Sí" : "No") : "–"]), [1, 2, 3]);
+}
+
+// ---------- Gráfica F: balance fiscal anual ----------
+function chartF(years) {
+  const c = document.getElementById("chart-f");
+  const H = 230, top = 26, bottom = 30, left = 46, right = 12;
+  const { svg, w } = svgFor(c, top + H + bottom, "Balance fiscal real por año");
+  const g = el("g", null, svg);
+  if (!years.length) { txt(g, 12, 40, "Sin años en el periodo."); return; }
+  // Holgura bajo la barra más profunda para que su etiqueta quede dentro del área de la gráfica
+  const df = niceDomain(Math.min(0, ...years.map(d => d.bal)) * 1.12, Math.max(0, ...years.map(d => d.bal)) * 1.12, 5);
+  const ymin = df.lo, ymax = df.hi;
+  const y = v => top + (ymax - v) / (ymax - ymin) * H;
+  df.ticks.forEach(v => {
+    el("line", { x1: left, x2: w - right, y1: y(v), y2: y(v) }, g, { stroke: v === 0 ? "var(--axis)" : "var(--grid)", strokeWidth: 1 });
+    txt(g, left - 8, y(v), (v < 0 ? "−" : "") + fmt(Math.abs(v), 1), { anchor: "end", base: "middle", tab: true });
+  });
+  txt(g, left, top - 10, "Billones de pesos de dic-2025", { size: 12 });
+  const pw = w - left - right, slot = pw / years.length, bw = Math.min(24, slot - 2);
+  const worst = years.reduce((a, b) => b.bal < a.bal ? b : a, years[0]);
+  const every = Math.max(years.length > 14 ? 4 : years.length > 7 ? 2 : 1, [1, 2, 4, 5, 10].find(k => k * slot >= 40) || 10);
+  const lastI = years.length - 1;
+  years.forEach((d, i) => {
+    const cx = left + slot * i + slot / 2, y0 = y(0), yv = y(d.bal), h = Math.abs(yv - y0), rr = Math.min(4, h);
+    const down = d.bal < 0;
+    const path = down
+      ? `M${cx - bw / 2},${y0}V${yv - rr}Q${cx - bw / 2},${yv} ${cx - bw / 2 + rr},${yv}H${cx + bw / 2 - rr}Q${cx + bw / 2},${yv} ${cx + bw / 2},${yv - rr}V${y0}Z`
+      : `M${cx - bw / 2},${y0}V${yv + rr}Q${cx - bw / 2},${yv} ${cx - bw / 2 + rr},${yv}H${cx + bw / 2 - rr}Q${cx + bw / 2},${yv} ${cx + bw / 2},${yv + rr}V${y0}Z`;
+    const bar = el("path", { d: path, tabindex: "0", role: "img", "aria-label": `${d.y}: balance ${sgn(d.bal)} billones` }, g, { fill: down ? "var(--neg)" : "var(--tc)", opacity: d.meses < 12 ? 0.55 : 1 });
+    // El último año siempre lleva etiqueta; una regular demasiado cerca de él se omite
+    if (((d.y - years[0].y) % every === 0 && (lastI - i) * slot >= 40) || i === lastI) txt(g, cx, top + H + 18, String(d.y) + (d.meses < 12 ? "*" : ""), { anchor: "middle", tab: true, size: 11.5 });
+    if (d === worst) txt(g, cx, yv + (down ? 14 : -6), sgn(d.bal), { anchor: "middle", color: "var(--ink)", weight: 650, size: 12, tab: true });
+    const hitR = el("rect", { x: left + slot * i, y: top, width: slot, height: H }, g, { fill: "transparent" });
+    const rows = [["Balance", sgn(d.bal) + " billones"], ["Ingresos reales", fmt(d.ing) + " billones"], ["Gastos reales", fmt(d.gas) + " billones"]];
+    const note = d.meses < 12 ? `Año parcial: ${d.meses} meses.` : null;
+    const on = (ev, viaFocus) => { bar.style.opacity = 0.75; const b = bar.getBoundingClientRect(); showTip(viaFocus ? b.right : ev.clientX, viaFocus ? b.top : ev.clientY, String(d.y), rows, note); };
+    const off = () => { bar.style.opacity = d.meses < 12 ? 0.55 : 1; hideTip(); };
+    hitR.addEventListener("pointermove", ev => on(ev)); hitR.addEventListener("pointerdown", ev => on(ev)); hitR.addEventListener("pointerleave", off);
+    bar.addEventListener("focus", ev => on(ev, true)); bar.addEventListener("blur", off);
+  });
+  tabla("table-f", ["Año", "Ingresos reales", "Gastos reales", "Balance", "Meses"], years.map(d => [String(d.y), fmt(d.ing), fmt(d.gas), sgn(d.bal), String(d.meses)]), [1, 2, 3, 4]);
+}
+
+// ---------- Tablas ----------
+function tabla(id, head, rows, numCols = []) {
+  const box = document.getElementById(id); box.textContent = "";
+  const t = document.createElement("table"), th = document.createElement("thead"), tr = document.createElement("tr");
+  head.forEach((h, i) => { const c = document.createElement("th"); c.textContent = h; if (numCols.includes(i)) c.className = "num"; tr.appendChild(c); });
+  th.appendChild(tr); t.appendChild(th);
+  const tb = document.createElement("tbody");
+  rows.forEach(r => { const row = document.createElement("tr"); r.forEach((v, i) => { const c = document.createElement("td"); c.textContent = v; if (numCols.includes(i)) c.className = "num"; row.appendChild(c); }); tb.appendChild(row); });
+  t.appendChild(tb); box.appendChild(t);
+}
+document.querySelectorAll("[data-table]").forEach(b => b.addEventListener("click", () => {
+  const k = b.dataset.table, tbl = document.getElementById("table-" + k), ch = document.getElementById("chart-" + k);
+  const showTable = tbl.hidden; tbl.hidden = !showTable; ch.hidden = showTable;
+  b.setAttribute("aria-pressed", String(showTable)); b.textContent = showTable ? "Ver gráfica" : "Ver tabla";
+  if (!showTable) render();
+}));
+function tablaResumen() {
+  tabla("table-g", ["Hallazgo", "Factor", "Variable en México", "r (completa)", "IC 95\u00a0%", "r (sin COVID)", "Veredicto"],
+    RAW.resumen.map(r => [r[0], r[1], r[2], sgn(r[3]), r[4].replace(/-/g, "−"), sgn(r[5]), r[6]]), [3, 5]);
+  document.querySelectorAll("#table-g td:last-child").forEach(td => { const s = document.createElement("span"); s.className = "verdict"; s.textContent = td.textContent; td.textContent = ""; td.appendChild(s); });
+}
+
+// ---------- Indicadores ----------
+function kpis(cor, reg, years, calc) {
+  const r0 = cor.res[0];
+  document.getElementById("k1v").textContent = sgn(r0.r);
+  document.getElementById("k1n").textContent = isFinite(r0.lo)
+    ? `IC 95\u00a0%: ${sgn(r0.lo)} a ${sgn(r0.hi)} · ${cor.n} meses · r² ≈ ${fmt(r0.r * r0.r * 100, 0)}\u00a0%`
+    : `${cor.n} meses: muy pocos para el intervalo de confianza`;
+  const est = reg[2], cal = reg[0];
+  document.getElementById("k2v").textContent = String(est.n);
+  document.getElementById("k2n").textContent = calc.length ? `${fmt(est.n / calc.length * 100, 0)}\u00a0% de los ${calc.length} meses del periodo` : "";
+  if (est.avg != null && cal.avg != null) {
+    document.getElementById("k3v").textContent = sgn(est.avg - cal.avg) + " pesos";
+    document.getElementById("k3n").textContent = `$${fmt(est.avg)} con VIX ≥ 25 contra $${fmt(cal.avg)} en calma (${sgn((est.avg / cal.avg - 1) * 100, 1)}\u00a0%)`;
+  } else {
+    document.getElementById("k3v").textContent = "–";
+    document.getElementById("k3n").textContent = "El periodo no tiene meses de los dos regímenes.";
+  }
+  const def = years.filter(d => d.bal < 0);
+  const worst = years.length ? years.reduce((a, b) => b.bal < a.bal ? b : a, years[0]) : null;
+  document.getElementById("k4v").textContent = `${def.length} de ${years.length}`;
+  document.getElementById("k4n").textContent = worst ? `Mayor déficit: ${worst.y}, ${sgn(worst.bal)} billones de pesos reales` : "";
+}
+
+// ---------- Orquestación ----------
+let pendingTimer = null;
+function render() {
+  const slice = M.filter(r => r.y >= state.from && r.y <= state.to);
+  const calc = slice.filter(r => !(state.nocovid && r.covid));
+  const ret = calc.filter(r => r.v_tc != null);
+  const years = FISCAL.filter(d => d.y >= state.from && d.y <= state.to);
+  document.getElementById("legend-excl-a").hidden = !state.nocovid;
+  const cor = correlaciones(ret);
+  chartA(slice);
+  chartC(slice);
+  const reg = chartD(calc);
+  chartE(cor);
+  chartF(years);
+  kpis(cor, reg, years, calc);
+}
+function update() {
+  syncControls();
+  const main = document.querySelector(".wrap"); main.classList.add("pending");
+  clearTimeout(pendingTimer);
+  pendingTimer = setTimeout(() => { render(); main.classList.remove("pending"); }, 30);
+}
+const themeBtn = document.getElementById("theme");
+function currentDark() { const t = document.documentElement.dataset.theme; return t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches; }
+function syncThemeBtn() { themeBtn.textContent = currentDark() ? "Tema claro" : "Tema oscuro"; }
+themeBtn.addEventListener("click", () => { document.documentElement.dataset.theme = currentDark() ? "light" : "dark"; syncThemeBtn(); });
+syncThemeBtn();
+let rz = null; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(render, 120); });
+tablaResumen();
+syncControls();
+render();
+</script>
+</body>
+</html>
