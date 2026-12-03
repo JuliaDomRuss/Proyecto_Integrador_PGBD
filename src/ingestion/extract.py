@@ -20,6 +20,14 @@ SCHEMA_SP500 = T.StructType([
     T.StructField("vix_cierre", T.DoubleType(), True),
 ])
 
+SCHEMA_EVENTOS = T.StructType([
+    T.StructField("fecha", T.StringType(), True),
+    T.StructField("descripcion", T.StringType(), True),
+    T.StructField("tipo", T.StringType(), True),
+    T.StructField("localizacion", T.StringType(), True),
+    T.StructField("fuente", T.StringType(), True),
+])
+
 
 def extract_lab8(spark, path):
     """Lee el dataset mensual integrado del Laboratorio 8 (SHCP + INPC + IGAE)."""
@@ -45,5 +53,15 @@ def extract_sp500(spark, path):
         spark.read
         .option("header", "true")
         .schema(SCHEMA_SP500)
+        .csv(path)
+    )
+
+
+def extract_eventos(spark, path):
+    print(f"[EXTRACT] Leyendo CSV de eventos históricos: {path}")
+    return (
+        spark.read
+        .option("header", "true")
+        .schema(SCHEMA_EVENTOS)
         .csv(path)
     )
